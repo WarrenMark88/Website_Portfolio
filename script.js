@@ -146,10 +146,10 @@ const npcs = [
     { name: "Aden", x: 66 * NATIVE_TILE_SIZE, y: 84 * NATIVE_TILE_SIZE, width: NATIVE_TILE_SIZE * 1.5, height: NATIVE_TILE_SIZE * 3, color: "#08fc08", behavior: "idle" },
     { name: "Ryan", x: 129 * NATIVE_TILE_SIZE, y: 67 * NATIVE_TILE_SIZE, width: NATIVE_TILE_SIZE * 1.5, height: NATIVE_TILE_SIZE * 3, color: "#2008fc", behavior: "idle" },
     { name: "Brian", x: 149 * NATIVE_TILE_SIZE, y: 42 * NATIVE_TILE_SIZE, width: NATIVE_TILE_SIZE * 1.5, height: NATIVE_TILE_SIZE * 3, color: "#ff00e6", behavior: "follow_path", speed: 1.5, pathIndex: 0, path: [ { x: 149 * NATIVE_TILE_SIZE, y: 42 * NATIVE_TILE_SIZE }, { x: 149 * NATIVE_TILE_SIZE, y: 50 * NATIVE_TILE_SIZE }, { x: 157 * NATIVE_TILE_SIZE, y: 50 * NATIVE_TILE_SIZE }, { x: 157 * NATIVE_TILE_SIZE, y: 42 * NATIVE_TILE_SIZE } ] },
-    { name: "Old Man", x: 110 * NATIVE_TILE_SIZE, y: 48 * NATIVE_TILE_SIZE, width: NATIVE_TILE_SIZE * 1.5, height: NATIVE_TILE_SIZE * 3, color: "#2008fc", behavior: "idle" },
-    { name: "Prof. Oak", x: 56 * NATIVE_TILE_SIZE, y: 124 * NATIVE_TILE_SIZE, width: NATIVE_TILE_SIZE * 1.5, height: NATIVE_TILE_SIZE * 3, color: "#00ff00", behavior: "idle" },
+    { name: "Old Man", sprite: "Old Man", x: 110 * NATIVE_TILE_SIZE, y: 48 * NATIVE_TILE_SIZE, width: NATIVE_TILE_SIZE * 1.5, height: NATIVE_TILE_SIZE * 3, color: "#2008fc", behavior: "idle" },
+    { name: "Prof. Oak", sprite: "Oak", x: 56 * NATIVE_TILE_SIZE, y: 124 * NATIVE_TILE_SIZE, width: NATIVE_TILE_SIZE * 1.5, height: NATIVE_TILE_SIZE * 3, color: "#00ff00", behavior: "idle" },
     { name: "Runner", x: 69 * NATIVE_TILE_SIZE, y: 41 * NATIVE_TILE_SIZE, width: NATIVE_TILE_SIZE * 1.5, height: NATIVE_TILE_SIZE * 3, color: "#6900fc", behavior: "patrol", axis: "x", dir: 1, speed: 3, patrolDistance: 15 * NATIVE_TILE_SIZE, startX: 69 * NATIVE_TILE_SIZE, startY: 41 * NATIVE_TILE_SIZE },
-    { name: "Security Guard", x: 64 * NATIVE_TILE_SIZE, y: 50.5 * NATIVE_TILE_SIZE, width: NATIVE_TILE_SIZE * 1.5, height: NATIVE_TILE_SIZE * 3, color: "#000000", behavior: "idle" },
+    { name: "Security Guard", sprite: "Security Guard", x: 64 * NATIVE_TILE_SIZE, y: 50.5 * NATIVE_TILE_SIZE, width: NATIVE_TILE_SIZE * 1.5, height: NATIVE_TILE_SIZE * 3, color: "#000000", behavior: "idle" },
     { name: "Vendor", x: 134 * NATIVE_TILE_SIZE, y: 55 * NATIVE_TILE_SIZE, width: NATIVE_TILE_SIZE * 1.5, height: NATIVE_TILE_SIZE * 3, color: "#00ff2f", behavior: "idle" },
     { name: "Sean", x: 64 * NATIVE_TILE_SIZE, y: 136 * NATIVE_TILE_SIZE, width: NATIVE_TILE_SIZE * 1.5, height: NATIVE_TILE_SIZE * 3, color: "#00e1ff", behavior: "idle" },
 ];  
@@ -1717,7 +1717,7 @@ async function init() {
     npcs.forEach((person) => interactables.push(person));
 
     npcs.forEach(npc => {
-        npc.img = new Image(); npc.img.src = `PortfolioProject/${npc.name.replace(/ /g, '_')}.png`; 
+        npc.img = new Image(); npc.img.src = `PortfolioProject/${npc.sprite || npc.name.replace(/ /g, '_')}.png`; 
         npc.facing = npc.dir > 0 ? (npc.axis === 'x' ? 'RIGHT' : 'DOWN') : 'DOWN';
         npc.frameX = 0; npc.animTimer = 0; npc.isMoving = false;
     });
