@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warren's Portfolio</title>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <header id="toolbar">
+        <nav class="toolbar-nav" aria-label="Portfolio sections">
+            <button class="menu-btn" data-modal-route="Masterball">
+                    <svg class="menu-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                        <path fill="#ffffff" d="M3 2h8v13H3zM11 3h1v12h-1zM12 4h1v11h-1zM13 5h1v10h-1z"/>
+                        <path fill="#d8d0b8" d="M11 2h1v1h-1zM11 3h2v1h-2zM11 4h3v1h-3z"/>
+                        <path fill="#111820" d="M3 1h8v1H3zM2 2h1v13H2zM3 15h11v1H3zM14 5h1v10h-1zM11 1h1v1h-1zM12 2h1v1h-1zM13 3h1v1h-1zM14 4h1v1h-1zM10 2h1v3h-1zM10 5h4v1h-4z"/>
+                        <path fill="#6890f0" d="M5 7h6v1H5zM5 9h7v1H5zM5 11h7v1H5zM5 13h4v1H5z"/>
+                        <path fill="#f08030" d="M5 4h3v1H5z"/>
+                    </svg>
+                Resume
+            </button>
+            <button class="menu-btn" data-modal-route="TV">
+                <i class="menu-icon menu-icon-head" aria-hidden="true"></i>
+                About Me
+            </button>
+            <button class="menu-btn" data-modal-route="Pokedex">
+                    <svg class="menu-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                        <path fill="#111820" d="M2 1h12v14H2z"/>
+                        <path fill="#e3350d" d="M3 2h10v12H3z"/>
+                        <path fill="#ff7a5c" d="M3 2h10v1H3z"/>
+                        <path fill="#111820" d="M3 6h10v1H3zM4 8h8v4H4zM4 13h3v1H4zM10 13h2v1h-2z"/>
+                        <path fill="#ffffff" d="M4 3h3v3H4z"/>
+                        <path fill="#29a3ff" d="M5 4h2v2H5z"/>
+                        <path fill="#f8d030" d="M9 3h1v1H9z"/>
+                        <path fill="#78c850" d="M11 3h1v1h-1z"/>
+                        <path fill="#b8c97a" d="M5 9h6v2H5z"/>
+                    </svg>
+                Projects
+            </button>
+            <button class="menu-btn" data-modal-route="Contact"><span aria-hidden="true">✉</span> Contact Me</button>
+        </nav>
+
+        <section id="music-player" class="music-player is-empty" aria-label="Background music player">
+            <div class="music-track-display" aria-live="polite">
+                <span class="music-status-light" aria-hidden="true"></span>
+                <span id="music-track-title">ADD MUSIC</span>
+                <span id="music-track-artist">Edit music-tracks.js</span>
+            </div>
+            <div class="music-controls">
+                <button id="music-previous" class="music-control" type="button" aria-label="Previous song" disabled>◀◀</button>
+                <button id="music-toggle" class="music-control music-toggle" type="button" aria-label="Play music" aria-pressed="false" disabled>▶</button>
+                <button id="music-next" class="music-control" type="button" aria-label="Next song" disabled>▶▶</button>
+            </div>
+            <label class="music-volume" for="music-volume">
+                <span>VOL</span>
+                <input id="music-volume" type="range" min="0" max="1" step="0.05" value="0.35" aria-label="Music volume" disabled>
+            </label>
+            <button id="sfx-toggle" class="music-control sfx-toggle" type="button" aria-label="Mute sound effects" aria-pressed="true">SFX</button>
+            <audio id="background-music" preload="auto"></audio>
+        </section>
+    </header>
+
+    <div id="game-wrapper">
+        
+        <!-- Hidden by default. Press the ` (backtick) key to toggle it. -->
+        <div id="debug-coords" class="debug-hidden">Tile X: 0 | Tile Y: 0</div>
+
+        <div id="canvas-container" class="is-loading">
+            <!-- Nested so each motion has its own element: card = lifts with the
+                 camera, drop = entrance, logo = idle bob. -->
+            <div id="title-card">
+                <div id="title-drop">
+                    <div id="title-logo">
+                        <img id="title-img" src="PortfolioProject/WarrenMark_Pokemon.png" alt="Warren Mark">
+                        <div id="title-shine" aria-hidden="true"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Map markers reuse the toolbar button look and icons. -->
+            <div id="projects-arrow" class="objective-chip" data-objective="Pokedex">
+                <svg class="menu-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                    <path fill="#111820" d="M2 1h12v14H2z"/>
+                    <path fill="#e3350d" d="M3 2h10v12H3z"/>
+                    <path fill="#ff7a5c" d="M3 2h10v1H3z"/>
+                    <path fill="#111820" d="M3 6h10v1H3zM4 8h8v4H4zM4 13h3v1H4zM10 13h2v1h-2z"/>
+                    <path fill="#ffffff" d="M4 3h3v3H4z"/>
+                    <path fill="#29a3ff" d="M5 4h2v2H5z"/>
+                    <path fill="#f8d030" d="M9 3h1v1H9z"/>
+                    <path fill="#78c850" d="M11 3h1v1h-1z"/>
+                    <path fill="#b8c97a" d="M5 9h6v2H5z"/>
+                </svg>
+                PROJECTS <b aria-hidden="true">▼</b>
+            </div>
+            <div id="resume-arrow" class="objective-chip" data-objective="Masterball">
+                <svg class="menu-icon" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                    <path fill="#ffffff" d="M3 2h8v13H3zM11 3h1v12h-1zM12 4h1v11h-1zM13 5h1v10h-1z"/>
+                    <path fill="#d8d0b8" d="M11 2h1v1h-1zM11 3h2v1h-2zM11 4h3v1h-3z"/>
+                    <path fill="#111820" d="M3 1h8v1H3zM2 2h1v13H2zM3 15h11v1H3zM14 5h1v10h-1zM11 1h1v1h-1zM12 2h1v1h-1zM13 3h1v1h-1zM14 4h1v1h-1zM10 2h1v3h-1zM10 5h4v1h-4z"/>
+                    <path fill="#6890f0" d="M5 7h6v1H5zM5 9h7v1H5zM5 11h7v1H5zM5 13h4v1H5z"/>
+                    <path fill="#f08030" d="M5 4h3v1H5z"/>
+                </svg>
+                RESUME <b aria-hidden="true">▼</b>
+            </div>
+            <div id="about-arrow" class="objective-chip" data-objective="TV">
+                <i class="menu-icon menu-icon-head" aria-hidden="true"></i>
+                ABOUT ME <b aria-hidden="true">▼</b>
+            </div>
+            
+            <canvas id="gameCanvas"></canvas>
+
+            <div id="title-flash" aria-hidden="true"></div>
+
+            <!-- Bike scene, drawn by loading-screen.js: loading screen, then title backdrop. -->
+            <div id="loading-screen" role="status" aria-live="polite">
+                <canvas id="loading-canvas" aria-hidden="true"></canvas>
+                <div class="loading-panel">
+                    <span id="loading-text">LOADING</span>
+                    <div class="loading-bar" aria-hidden="true"><div id="loading-bar-fill"></div></div>
+                </div>
+            </div>
+
+            <div id="intro-overlay">
+                <div id="intro-prompt">PRESS ANY BUTTON TO START</div>
+            </div>
+        </div>
+    
+        <div id="global-dialogue-box" class="game-dialogue-container hidden">
+            <div class="game-dialogue-box">
+                <div id="dialogue-text-content" class="game-dialogue-text">Technology is incredible!</div>
+                <div id="dialogue-arrow" class="game-dialogue-arrow">▼</div>
+            </div>
+        </div>
+
+        <div id="portfolio-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" style="display: none;">
+            <div id="modal-content" tabindex="-1">
+                <h2 id="modal-title">Project Title</h2>
+                <div id="modal-body"></div>
+                <button id="modal-close">Close Window</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script src="music-tracks.js"></script>
+    <script src="sound-effects.js"></script>
+    <script src="loading-screen.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
