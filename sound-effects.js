@@ -41,7 +41,7 @@ window.SOUND_EFFECTS = {
     // The firered/ files are recordings from Pokémon FireRed, trimmed and
     // levelled.
     library: {
-        beep: "assets/sfx/firered/beep.wav",            // A-button beep, used everywhere
+        beep: "assets/sfx/firered/click.wav",           // Soft low click, used everywhere
         doorOpen: "assets/sfx/firered/door-open.wav",   // Going into a building
         doorExit: "assets/sfx/firered/door-exit.wav",   // Coming back outside
         pcOn: "assets/sfx/firered/pc-on.wav",           // PC switching on

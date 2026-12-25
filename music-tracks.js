@@ -21,6 +21,7 @@ window.MUSIC_TRACKS = [
     { src: "assets/audio/18 - Accumula Town.mp3", title: "Accumula Town", artist: "Pokémon Black", level: 0.61 },
     { src: "assets/audio/2-14. Turffield.mp3", title: "Turffield", artist: "Pokémon Sword", level: 0.29 },
     { src: "assets/audio/31 - Cerulean City.mp3", title: "Cerulean City", artist: "Pokémon FireRed", level: 1.30 },
+    { src: "assets/audio/33 - Azalea Town.mp3", title: "Azalea Town", artist: "Pokémon HeartGold", level: 0.76 },
     { src: "assets/audio/37 - Lumiose City.mp3", title: "Lumiose City", artist: "Pokémon X", level: 0.28 },
     { src: "assets/audio/60 - National Park.mp3", title: "National Park", artist: "Pokémon HeartGold", level: 0.84 }
 ];
@@ -39,5 +40,11 @@ window.ROOM_MUSIC = {
     ],
     lab: [
         { src: "assets/audio/lab/15 - Pokémon Center.mp3", title: "Pokémon Center", artist: "Pokémon HeartGold", level: 0.80 }
+    ],
+    house: [
+        { src: "assets/audio/house/12. Home.mp3", title: "Home", artist: "Undertale", level: 0.67 }
+    ],
+    hearth: [
+        { src: "assets/audio/hearth/22. Snowdin Town.mp3", title: "Snowdin Town", artist: "Undertale", level: 0.60 }
     ]
 };
