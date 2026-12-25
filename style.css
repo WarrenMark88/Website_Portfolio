@@ -1150,6 +1150,102 @@ svg#triforce-svg {
     image-rendering: pixelated;
 }
 
+/* Glowing startup: the eye lights up in the dark, then the screen appears.
+   Clicks pass through, so it never makes anyone wait. */
+.sheikah-boot {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    display: grid;
+    place-items: center;
+    overflow: hidden;
+    pointer-events: none;
+    background: #060d14;
+    animation: slateBootScreen 1.25s ease-in both;
+}
+
+.sheikah-boot::before,
+.sheikah-boot::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 440px;
+    height: 440px;
+    margin: -220px 0 0 -220px;
+    border-radius: 50%;
+}
+
+.sheikah-boot::before {
+    background: radial-gradient(circle, rgba(72, 214, 240, 0.55), rgba(38, 140, 200, 0.2) 40%, transparent 68%);
+    animation: slateBootGlow 1.25s ease-out both;
+}
+
+.sheikah-boot::after {
+    box-sizing: border-box;
+    border: 3px solid rgba(120, 232, 250, 0.8);
+    animation: slateBootRing 1.25s ease-out both;
+}
+
+.sheikah-boot img {
+    position: relative;
+    z-index: 1;
+    width: 210px;
+    animation: slateBootEye 1.25s ease-out both;
+}
+
+@keyframes slateBootScreen {
+    0%, 58% { opacity: 1; visibility: visible; }
+    100% { opacity: 0; visibility: hidden; }
+}
+
+@keyframes slateBootEye {
+    0% { opacity: 0.12; transform: scale(0.92); }
+    18% { opacity: 0.2; transform: scale(0.94); }
+    40% { opacity: 1; transform: scale(1.05); }
+    58% { opacity: 1; transform: scale(1); }
+    100% { opacity: 1; transform: scale(1.12); }
+}
+
+@keyframes slateBootGlow {
+    0%, 18% { opacity: 0; transform: scale(0.4); }
+    45% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0.8; transform: scale(1.25); }
+}
+
+@keyframes slateBootRing {
+    0%, 32% { opacity: 0; transform: scale(0.35); }
+    42% { opacity: 1; }
+    85%, 100% { opacity: 0; transform: scale(1.7); }
+}
+
+.sheikah-particles {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.sheikah-particles i {
+    position: absolute;
+    background: #7fe9fb;
+    box-shadow: 0 0 8px 2px rgba(64, 200, 235, 0.75);
+    opacity: 0;
+    animation: slateParticle linear infinite;
+}
+
+@keyframes slateParticle {
+    0% { opacity: 0; transform: translate3d(0, 40px, 0); }
+    20%, 65% { opacity: 0.85; }
+    100% { opacity: 0; transform: translate3d(var(--drift), -220px, 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .sheikah-boot { display: none; }
+    .sheikah-particles i { animation: none; opacity: 0.5; }
+}
+
 #sheikah-close-btn {
     position: absolute;
     top: 29px;

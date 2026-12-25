@@ -37,6 +37,7 @@ const debugCoords = document.getElementById('debug-coords');
 const toolbar = document.getElementById('toolbar');
 const musicPlayer = document.getElementById('music-player');
 const musicAudio = document.getElementById('background-music');
+const roomMusicAudio = document.getElementById('room-music');
 const musicPreviousButton = document.getElementById('music-previous');
 const musicToggleButton = document.getElementById('music-toggle');
 const musicNextButton = document.getElementById('music-next');
@@ -169,10 +170,13 @@ let currentAnimationType = 'default';
 
 // 🎵 BACKGROUND MUSIC
 // Track paths/titles/artists are configured in music-tracks.js.
-const musicTracks = Array.isArray(window.MUSIC_TRACKS)
-    ? window.MUSIC_TRACKS.filter((track) => track && track.src && track.title && track.artist)
-    : [];
-let currentMusicTrackIndex = 0;
+// Rooms with their own songs use a second player. The town's player just pauses,
+// so its song carries on from the same second when the visitor walks back out.
+const townMusic = { audio: musicAudio, tracks: getPlayableTracks(window.MUSIC_TRACKS), index: 0 };
+const roomMusic = { audio: roomMusicAudio, tracks: [], index: 0 };
+let currentMusic = townMusic;
+// 0 is normal volume, 1 is silent. Follows the white flash of a door.
+let musicFade = 0;
 let musicUnlocked = false;
 // Whether the visitor wants music on. The audio element cannot be asked, because
 // browsers mark it as paused when a file fails to load.
@@ -199,10 +203,15 @@ let frameSteps = 1;
 
 // 🎵 Configure the player before the intro gesture so the first play() call
 // stays synchronous with the user's key/canvas press and passes autoplay rules.
+function getPlayableTracks(tracks) {
+    return Array.isArray(tracks) ? tracks.filter((track) => track && track.src && track.title && track.artist) : [];
+}
+
 function updateMusicPlayerUI() {
-    const hasTracks = musicTracks.length > 0;
-    const track = hasTracks ? musicTracks[currentMusicTrackIndex] : null;
-    const isPlaying = hasTracks && !musicAudio.paused && !musicAudio.ended;
+    const { audio, tracks, index } = currentMusic;
+    const hasTracks = tracks.length > 0;
+    const track = hasTracks ? tracks[index] : null;
+    const isPlaying = hasTracks && !audio.paused && !audio.ended;
 
     musicPlayer.classList.toggle('is-empty', !hasTracks);
     musicPlayer.classList.toggle('is-playing', isPlaying);
@@ -215,32 +224,34 @@ function updateMusicPlayerUI() {
     const controlsEnabled = hasTracks && musicUnlocked;
     musicToggleButton.disabled = !controlsEnabled;
     musicVolumeInput.disabled = !controlsEnabled;
-    musicPreviousButton.disabled = !controlsEnabled;
-    musicNextButton.disabled = !controlsEnabled;
+    // With a single song there is nothing to skip to.
+    musicPreviousButton.disabled = !controlsEnabled || tracks.length < 2;
+    musicNextButton.disabled = !controlsEnabled || tracks.length < 2;
 }
 
 // The volume slider, adjusted by the song's own level from music-tracks.js.
 function updateMusicVolume() {
-    const track = musicTracks[currentMusicTrackIndex];
+    const track = currentMusic.tracks[currentMusic.index];
     const level = track && Number.isFinite(track.level) ? track.level : 1;
-    musicAudio.volume = Math.min(1, Math.max(0, Number(musicVolumeInput.value) * level));
+    const volume = Math.min(1, Math.max(0, Number(musicVolumeInput.value) * level));
+    currentMusic.audio.volume = volume * (1 - musicFade);
 }
 
-function loadMusicTrack(index) {
-    if (index < 0 || index >= musicTracks.length) return false;
-    currentMusicTrackIndex = index;
-    const track = musicTracks[currentMusicTrackIndex];
+function loadMusicTrack(player, index) {
+    if (index < 0 || index >= player.tracks.length) return false;
+    player.index = index;
+    player.audio.loop = player.tracks.length === 1;
+    player.audio.src = player.tracks[index].src;
+    player.audio.load();
     updateMusicVolume();
-    musicAudio.src = track.src;
-    musicAudio.load();
     updateMusicPlayerUI();
     return true;
 }
 
 function playCurrentMusicTrack() {
-    if (!musicUnlocked || musicTracks.length === 0) return;
+    if (!musicUnlocked || currentMusic.tracks.length === 0) return;
     isMusicWanted = true;
-    const playAttempt = musicAudio.play();
+    const playAttempt = currentMusic.audio.play();
     if (playAttempt && typeof playAttempt.catch === 'function') {
         playAttempt.catch(() => updateMusicPlayerUI());
     }
@@ -251,64 +262,93 @@ function startMusicFromIntroGesture() {
     updateMusicPlayerUI();
     // This call intentionally occurs before any timer, await, or callback.
     playCurrentMusicTrack();
+    // Safari only lets a player start later if it was touched during a press.
+    roomMusicAudio.load();
 }
 
-// Puts the playlist in a random order. After a full loop, the song that just
-// finished is kept away from the front so it never plays twice in a row.
-function shuffleMusicTracks(lastTrack = null) {
-    for (let i = musicTracks.length - 1; i > 0; i--) {
+// Puts a player's songs in a random order. The song that was heard last is kept
+// away from the front so it never plays twice in a row.
+function shuffleMusicTracks(player, lastTrack = null) {
+    const { tracks } = player;
+    for (let i = tracks.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
-        [musicTracks[i], musicTracks[j]] = [musicTracks[j], musicTracks[i]];
+        [tracks[i], tracks[j]] = [tracks[j], tracks[i]];
     }
-    if (musicTracks.length > 1 && musicTracks[0] === lastTrack) musicTracks.push(musicTracks.shift());
+    if (tracks.length > 1 && tracks[0] === lastTrack) tracks.push(tracks.shift());
 }
 
 // Loads the next song, reshuffling each time the playlist has been played through.
-function loadNextMusicTrack() {
-    if (currentMusicTrackIndex + 1 < musicTracks.length) return loadMusicTrack(currentMusicTrackIndex + 1);
-    shuffleMusicTracks(musicTracks[currentMusicTrackIndex]);
-    return loadMusicTrack(0);
+function loadNextMusicTrack(player) {
+    if (player.index + 1 < player.tracks.length) return loadMusicTrack(player, player.index + 1);
+    shuffleMusicTracks(player, player.tracks[player.index]);
+    return loadMusicTrack(player, 0);
 }
 
 // Drops a song whose file is missing or broken and carries on with the rest.
-function skipBrokenMusicTrack() {
-    if (musicTracks.length === 0) return;
-    const [broken] = musicTracks.splice(currentMusicTrackIndex, 1);
+function skipBrokenMusicTrack(player) {
+    if (player.tracks.length === 0) return;
+    const [broken] = player.tracks.splice(player.index, 1);
     console.warn(`[Music] Skipping "${broken.title}": could not load ${broken.src}`);
-    if (musicTracks.length === 0) { updateMusicPlayerUI(); return; }
-    loadMusicTrack(currentMusicTrackIndex % musicTracks.length);
+    if (player.tracks.length > 0) {
+        loadMusicTrack(player, player.index % player.tracks.length);
+        if (player === currentMusic && isMusicWanted) playCurrentMusicTrack();
+    } else if (player === roomMusic) {
+        switchMusic(townMusic);
+    } else {
+        updateMusicPlayerUI();
+    }
+}
+
+// Gets a room's songs ready while its door is still fading out, and returns the
+// player to switch to. Rooms without songs in music-tracks.js keep the town music.
+function prepareMusicForRoom(roomId) {
+    const tracks = getPlayableTracks((window.ROOM_MUSIC || {})[roomId]);
+    if (tracks.length === 0) return townMusic;
+    const lastTrack = roomMusic.tracks[roomMusic.index];
+    roomMusic.tracks = tracks;
+    shuffleMusicTracks(roomMusic, lastTrack);
+    loadMusicTrack(roomMusic, 0);
+    return roomMusic;
+}
+
+function switchMusic(player) {
+    const nextMusic = player.tracks.length > 0 ? player : townMusic;
+    if (nextMusic === currentMusic) return;
+    currentMusic.audio.pause();
+    currentMusic = nextMusic;
+    updateMusicVolume();
+    updateMusicPlayerUI();
     if (isMusicWanted) playCurrentMusicTrack();
 }
 
 function initializeMusicPlayer() {
-    shuffleMusicTracks();
-    updateMusicVolume();
-    if (musicTracks.length > 0) loadMusicTrack(0);
-    else updateMusicPlayerUI();
+    shuffleMusicTracks(townMusic);
+    if (!loadMusicTrack(townMusic, 0)) updateMusicPlayerUI();
 
     musicToggleButton.addEventListener('click', () => {
-        if (musicAudio.paused || musicAudio.ended) playCurrentMusicTrack();
-        else { isMusicWanted = false; musicAudio.pause(); }
+        if (currentMusic.audio.paused || currentMusic.audio.ended) playCurrentMusicTrack();
+        else { isMusicWanted = false; currentMusic.audio.pause(); }
     });
 
     musicPreviousButton.addEventListener('click', () => {
-        if (loadMusicTrack((currentMusicTrackIndex + musicTracks.length - 1) % musicTracks.length)) playCurrentMusicTrack();
+        const { tracks, index } = currentMusic;
+        if (loadMusicTrack(currentMusic, (index + tracks.length - 1) % tracks.length)) playCurrentMusicTrack();
     });
 
     musicNextButton.addEventListener('click', () => {
-        if (loadNextMusicTrack()) playCurrentMusicTrack();
+        if (loadNextMusicTrack(currentMusic)) playCurrentMusicTrack();
     });
 
-    musicVolumeInput.addEventListener('input', () => {
-        updateMusicVolume();
-    });
+    musicVolumeInput.addEventListener('input', updateMusicVolume);
 
-    musicAudio.addEventListener('play', updateMusicPlayerUI);
-    musicAudio.addEventListener('pause', updateMusicPlayerUI);
-    musicAudio.addEventListener('ended', () => {
-        if (loadNextMusicTrack()) playCurrentMusicTrack();
+    [townMusic, roomMusic].forEach((player) => {
+        player.audio.addEventListener('play', updateMusicPlayerUI);
+        player.audio.addEventListener('pause', updateMusicPlayerUI);
+        player.audio.addEventListener('ended', () => {
+            if (loadNextMusicTrack(player) && player === currentMusic) playCurrentMusicTrack();
+        });
+        player.audio.addEventListener('error', () => skipBrokenMusicTrack(player));
     });
-    musicAudio.addEventListener('error', skipBrokenMusicTrack);
 }
 
 initializeMusicPlayer();
@@ -349,10 +389,11 @@ function playSound(soundName) {
 
 // Maps each game event to its group and key in sound-effects.js.
 const SOUND_EVENT_SETTINGS = {
-    enterRoom: ['rooms', 'enter'],
-    exitRoom: ['rooms', 'exit'],
     modalClose: ['menus', 'close'],
     menuSelect: ['menus', 'select'],
+    slateClose: ['aboutMe', 'close'],
+    slateHover: ['aboutMe', 'hover'],
+    slateTab: ['aboutMe', 'tab'],
     uiClick: ['menus', 'click'],
     dialogueAdvance: ['menus', 'dialogue'],
     gameStart: ['other', 'gameStart'],
@@ -391,6 +432,13 @@ function playObjectSound(objectName) {
 function playGroupSound(group, name) {
     const specific = readSoundSetting(group, name);
     playSound(specific !== undefined ? specific : readSoundSetting(group, 'default'));
+}
+
+// A room listed by name in sound-effects.js has its own door sounds.
+function playDoorSound(roomId, isEntering) {
+    const key = isEntering ? 'enter' : 'exit';
+    const ownSounds = readSoundSetting('rooms', roomId);
+    playSound(ownSounds && ownSounds[key] !== undefined ? ownSounds[key] : readSoundSetting('rooms', key));
 }
 
 function updateSfxToggleUI() {
@@ -687,6 +735,17 @@ function pickPokemon(pokemonId) {
     renderStarterUI();
 }
 
+// Blue sparks that drift up behind the About Me screen, each at its own pace.
+// The negative delay spreads them out from the first frame.
+function createSlateParticles() {
+    const between = (min, max) => min + (Math.random() * (max - min));
+    return Array.from({ length: 24 }, () => {
+        const duration = between(9, 18);
+        const size = Math.random() < 0.3 ? 6 : 4;
+        return `<i style="left:${between(3, 97).toFixed(1)}%;top:${between(10, 100).toFixed(1)}%;width:${size}px;height:${size}px;--drift:${between(-40, 40).toFixed(0)}px;animation-duration:${duration.toFixed(1)}s;animation-delay:-${between(0, duration).toFixed(1)}s"></i>`;
+    }).join('');
+}
+
 // --- 📜 THE UI PORTFOLIO SYSTEM ---
 function openModal(objectName) {
     if (!objectName) return; 
@@ -860,6 +919,8 @@ function openModal(objectName) {
                 <div class="sheikah-slate-ui">
                     <div class="sheikah-border-layer" aria-hidden="true"></div>
                     <img class="sheikah-watermark" src="PortfolioProject/logo.png" alt="" aria-hidden="true">
+                    <div class="sheikah-particles" aria-hidden="true">${createSlateParticles()}</div>
+                    <div class="sheikah-boot" aria-hidden="true"><img src="PortfolioProject/logo.png" alt=""></div>
 
                     <button id="sheikah-close-btn" aria-label="Close About Me">[ EXIT ]</button>
 
@@ -943,7 +1004,7 @@ function openModal(objectName) {
 
             tabs.forEach(tab => {
                 tab.addEventListener('click', () => {
-                    playEventSound('menuSelect');
+                    playEventSound('slateTab');
                     const selected = sectionCopy[tab.dataset.section];
                     tabs.forEach(candidate => candidate.classList.remove('active'));
                     tab.classList.add('active');
@@ -955,6 +1016,7 @@ function openModal(objectName) {
                 });
 
                 tab.addEventListener('mouseenter', () => {
+                    playEventSound('slateHover');
                     slateMessage.textContent = sectionCopy[tab.dataset.section].message;
                 });
 
@@ -964,7 +1026,9 @@ function openModal(objectName) {
                 });
             });
 
-            document.getElementById('sheikah-close-btn').addEventListener('click', closePortfolioModal);
+            const slateCloseButton = document.getElementById('sheikah-close-btn');
+            slateCloseButton.addEventListener('mouseenter', () => playEventSound('slateHover'));
+            slateCloseButton.addEventListener('click', closePortfolioModal);
         }
 
     } else if (cleanName === 'Contact') {
@@ -1023,7 +1087,7 @@ function openModal(objectName) {
 function closePortfolioModal(onClosed = null) {
     if (!isModalOpen || isModalClosing) return;
     isModalClosing = true;
-    playEventSound('modalClose');
+    playEventSound(currentAnimationType === 'slate' ? 'slateClose' : 'modalClose');
 
     const modal = document.getElementById('portfolio-modal');
     const modalContent = document.getElementById('modal-content');
@@ -1051,7 +1115,7 @@ document.getElementById('modal-close').addEventListener('click', () => { if (isM
 document.getElementById('portfolio-modal').addEventListener('click', (e) => { if (e.target.id === 'portfolio-modal' && isModalOpen) closePortfolioModal(); });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && isModalOpen) closePortfolioModal(); });
 
-let teleportFade = { active: false, alpha: 0, stage: 'OUT', pendingDest: null };
+let teleportFade = { active: false, alpha: 0, stage: 'OUT', pendingDest: null, nextMusic: null, changesMusic: false };
 
 function getTileAt(x, y, layerData) {
     if (!layerData) return false;
@@ -1262,7 +1326,8 @@ function beginTeleportToEndpoint(endpoint) {
     if (!landing) return false;
 
     // Arriving at an interior endpoint means the player is entering a building.
-    playEventSound(endpoint.role === 'interior' ? 'enterRoom' : 'exitRoom');
+    const isEntering = endpoint.role === 'interior';
+    playDoorSound(endpoint.portalId, isEntering);
     activeDirections.length = 0;
     isMoving = false;
     targetX = playerX;
@@ -1271,6 +1336,8 @@ function beginTeleportToEndpoint(endpoint) {
     teleportFade.alpha = 0;
     teleportFade.stage = 'OUT';
     teleportFade.pendingDest = landing;
+    teleportFade.nextMusic = isEntering ? prepareMusicForRoom(endpoint.portalId) : townMusic;
+    teleportFade.changesMusic = teleportFade.nextMusic !== currentMusic;
     return true;
 }
 
@@ -1560,11 +1627,17 @@ function gameLoop(now) {
                 playerAnimTimer = 0;
                 suppressedTeleportEndpointId = destination.endpointId;
                 activeDirections.length = 0;
+                if (teleportFade.changesMusic) switchMusic(teleportFade.nextMusic);
                 teleportFade.stage = 'IN';
             }
         } else if (teleportFade.stage === 'IN') {
             teleportFade.alpha -= 0.04 * frameSteps;
             if (teleportFade.alpha <= 0) { teleportFade.alpha = 0; teleportFade.active = false; }
+        }
+        // The music fades out and back in together with the white flash.
+        if (teleportFade.changesMusic) {
+            musicFade = teleportFade.alpha;
+            updateMusicVolume();
         }
     }
 

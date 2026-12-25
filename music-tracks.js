@@ -1,7 +1,7 @@
 // Background music playlist
 //
 // Songs play in a random order and loop forever. A song whose file is missing
-// from assets/audio is skipped.
+// is skipped. Rooms with their own songs are at the bottom of this file.
 //
 // To add a song: put the file in assets/audio, then copy one of the lines below
 // and change the file name, title and artist. MP3 is the safest format.
@@ -24,3 +24,20 @@ window.MUSIC_TRACKS = [
     { src: "assets/audio/37 - Lumiose City.mp3", title: "Lumiose City", artist: "Pokémon X", level: 0.28 },
     { src: "assets/audio/60 - National Park.mp3", title: "National Park", artist: "Pokémon HeartGold", level: 0.84 }
 ];
+
+// Songs for single rooms. They replace the music above while the visitor is
+// inside, also in a random order. Outside, the song above carries on from where
+// it stopped. Rooms: apartment, lab, house, hearth. Rooms not listed here keep
+// the music above.
+window.ROOM_MUSIC = {
+    // Warren's room
+    apartment: [
+        { src: "assets/audio/zelda/4.27 Zelda's Wish.mp3", title: "Zelda's Wish", artist: "Zelda: Breath of the Wild", level: 0.86 },
+        { src: "assets/audio/zelda/27. Zelda's Theme.mp3", title: "Zelda's Theme", artist: "Zelda: Ocarina of Time", level: 1.42 },
+        { src: "assets/audio/zelda/41. Great Fairy's Fountain.mp3", title: "Great Fairy Fountain", artist: "Zelda: Ocarina of Time", level: 3.35 },
+        { src: "assets/audio/zelda/01. Title Theme.mp3", title: "Title Theme", artist: "Zelda: Ocarina of Time", level: 1.04 }
+    ],
+    lab: [
+        { src: "assets/audio/lab/15 - Pokémon Center.mp3", title: "Pokémon Center", artist: "Pokémon HeartGold", level: 0.80 }
+    ]
+};

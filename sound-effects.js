@@ -57,7 +57,15 @@ window.SOUND_EFFECTS = {
         piano: "assets/sfx/firered/piano.wav",          // Piano notes
         fire: "assets/sfx/firered/fire.wav",            // Fire crackle
         bikeHop: "assets/sfx/firered/bike-hop.wav",     // Bike hop
-        ballOpen: "assets/sfx/firered/ball-open.wav"    // Poké Ball opening
+        ballOpen: "assets/sfx/firered/ball-open.wav",   // Poké Ball opening
+        // The zelda/ files are recordings from Zelda: Breath of the Wild. They
+        // are only used for Warren's room and About Me.
+        slateOpen: "assets/sfx/zelda/slate-open.wav",   // Sheikah Slate waking up
+        slateClose: "assets/sfx/zelda/slate-close.wav", // Sheikah Slate closing
+        slateHover: "assets/sfx/zelda/slate-hover.wav", // Moving the menu cursor
+        slateTab: "assets/sfx/zelda/slate-tab.wav",     // Changing menu page
+        zeldaDoorOpen: "assets/sfx/zelda/door-open.wav",   // Kakariko Village door
+        zeldaDoorClose: "assets/sfx/zelda/door-close.wav"
     },
 
     // -------------------------------------------------- 1. NPCS (people)
@@ -79,14 +87,16 @@ window.SOUND_EFFECTS = {
     // -------------------------------------------------- 3. ROOMS (doors)
     rooms: {
         enter: "doorOpen",   // Walking into a building
-        exit: "doorExit"     // Walking back outside
+        exit: "doorExit",    // Walking back outside
+        // One room can have its own door: apartment, lab, house or hearth.
+        apartment: { enter: "zeldaDoorOpen", exit: "zeldaDoorClose" }
     },
 
     // -------------------------------------------------- 4. PORTFOLIO SECTIONS
     // Plays when the section opens, from the map object or the toolbar.
     sections: {
         resume: "levelUp",    // Masterball / Resume button
-        aboutMe: "tv",        // TV / About Me button
+        aboutMe: "slateOpen", // TV / About Me button
         projects: "dex",      // Pokédex / Projects button
         contact: "pcLogin",   // Contact Me button
         starter: "pcOn"       // Starter Pokémon machine
@@ -96,9 +106,16 @@ window.SOUND_EFFECTS = {
     // FireRed uses the A-button beep for all of these.
     menus: {
         close: "beep",         // Closing any window
-        select: "beep",        // Project list entries, About Me tabs
+        select: "beep",        // Project list entries
         click: "beep",         // Music controls, links, small buttons
         dialogue: "beep"       // Space/Enter to continue dialogue
+    },
+
+    // Inside the About Me screen. Its opening sound is in PORTFOLIO SECTIONS.
+    aboutMe: {
+        hover: "slateHover",   // Pointing at a tab or EXIT
+        tab: "slateTab",       // Changing tab
+        close: "slateClose"    // Closing About Me
     },
 
     // -------------------------------------------------- 6. OTHER GAME EVENTS
