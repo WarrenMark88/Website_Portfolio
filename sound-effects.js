@@ -61,9 +61,9 @@ window.SOUND_EFFECTS = {
         // The zelda/ files are recordings from Zelda: Breath of the Wild. They
         // are only used for Warren's room and About Me.
         slateOpen: "assets/sfx/zelda/slate-open.wav",   // Sheikah Slate waking up
-        slateClose: "assets/sfx/zelda/slate-close.wav", // Sheikah Slate closing
-        slateHover: "assets/sfx/zelda/slate-hover.wav", // Moving the menu cursor
-        slateTab: "assets/sfx/zelda/slate-tab.wav",     // Changing menu page
+        slateClose: "assets/sfx/zelda/menu-cancel.wav", // Menu cancel
+        slateHover: "assets/sfx/zelda/menu-tick.wav",   // Moving the menu cursor
+        slateTab: "assets/sfx/zelda/menu-press.wav",    // Menu button press
         zeldaDoorOpen: "assets/sfx/zelda/door-open.wav",   // Kakariko Village door
         zeldaDoorClose: "assets/sfx/zelda/door-close.wav"
     },

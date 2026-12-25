@@ -38,6 +38,7 @@ const toolbar = document.getElementById('toolbar');
 const musicPlayer = document.getElementById('music-player');
 const musicAudio = document.getElementById('background-music');
 const roomMusicAudio = document.getElementById('room-music');
+const soundPrompt = document.getElementById('sound-prompt');
 const musicPreviousButton = document.getElementById('music-previous');
 const musicToggleButton = document.getElementById('music-toggle');
 const musicNextButton = document.getElementById('music-next');
@@ -177,10 +178,9 @@ const roomMusic = { audio: roomMusicAudio, tracks: [], index: 0 };
 let currentMusic = townMusic;
 // 0 is normal volume, 1 is silent. Follows the white flash of a door.
 let musicFade = 0;
-let musicUnlocked = false;
 // Whether the visitor wants music on. The audio element cannot be asked, because
-// browsers mark it as paused when a file fails to load.
-let isMusicWanted = false;
+// browsers mark it as paused when a file fails to load or sound is blocked.
+let isMusicWanted = true;
 
 // 🎬 INTRO / STARTUP STATE
 // 'TITLE'   -> logo above the bike scene + "press any button", input frozen
@@ -201,8 +201,7 @@ let lastFrameTime = 0;
 // the same on every screen: 1 at 60fps, 2 at 30fps, about 0.4 at 144Hz.
 let frameSteps = 1;
 
-// 🎵 Configure the player before the intro gesture so the first play() call
-// stays synchronous with the user's key/canvas press and passes autoplay rules.
+// 🎵 MUSIC PLAYER
 function getPlayableTracks(tracks) {
     return Array.isArray(tracks) ? tracks.filter((track) => track && track.src && track.title && track.artist) : [];
 }
@@ -221,12 +220,11 @@ function updateMusicPlayerUI() {
     musicToggleButton.setAttribute('aria-label', isPlaying ? 'Pause music' : 'Play music');
     musicToggleButton.setAttribute('aria-pressed', String(isPlaying));
 
-    const controlsEnabled = hasTracks && musicUnlocked;
-    musicToggleButton.disabled = !controlsEnabled;
-    musicVolumeInput.disabled = !controlsEnabled;
+    musicToggleButton.disabled = !hasTracks;
+    musicVolumeInput.disabled = !hasTracks;
     // With a single song there is nothing to skip to.
-    musicPreviousButton.disabled = !controlsEnabled || tracks.length < 2;
-    musicNextButton.disabled = !controlsEnabled || tracks.length < 2;
+    musicPreviousButton.disabled = tracks.length < 2;
+    musicNextButton.disabled = tracks.length < 2;
 }
 
 // The volume slider, adjusted by the song's own level from music-tracks.js.
@@ -249,21 +247,35 @@ function loadMusicTrack(player, index) {
 }
 
 function playCurrentMusicTrack() {
-    if (!musicUnlocked || currentMusic.tracks.length === 0) return;
+    if (currentMusic.tracks.length === 0) return;
     isMusicWanted = true;
     const playAttempt = currentMusic.audio.play();
     if (playAttempt && typeof playAttempt.catch === 'function') {
-        playAttempt.catch(() => updateMusicPlayerUI());
+        playAttempt.catch((error) => {
+            if (error.name === 'NotAllowedError') soundPrompt.classList.add('is-visible');
+            updateMusicPlayerUI();
+        });
     }
 }
 
-function startMusicFromIntroGesture() {
-    musicUnlocked = true;
-    updateMusicPlayerUI();
-    // This call intentionally occurs before any timer, await, or callback.
+// The music tries to play as soon as the page opens, but most browsers block
+// sound until the visitor clicks or presses a key. Then the "turn sound on"
+// prompt shows, and the first press anywhere starts the music.
+const SOUND_UNLOCK_EVENTS = ['keydown', 'mousedown', 'click'];
+
+function startBlockedMusic(event) {
+    // The music player's own buttons already do what they say.
+    if (event.target instanceof Element && event.target.closest('#music-player')) return;
+    if (!isMusicWanted || !currentMusic.audio.paused) return;
+    // Has to run directly in the press, before any timer, await, or callback.
     playCurrentMusicTrack();
     // Safari only lets a player start later if it was touched during a press.
-    roomMusicAudio.load();
+    if (currentMusic === townMusic) roomMusicAudio.load();
+}
+
+function finishMusicStart() {
+    soundPrompt.classList.remove('is-visible');
+    SOUND_UNLOCK_EVENTS.forEach((name) => window.removeEventListener(name, startBlockedMusic, true));
 }
 
 // Puts a player's songs in a random order. The song that was heard last is kept
@@ -348,7 +360,11 @@ function initializeMusicPlayer() {
             if (loadNextMusicTrack(player) && player === currentMusic) playCurrentMusicTrack();
         });
         player.audio.addEventListener('error', () => skipBrokenMusicTrack(player));
+        player.audio.addEventListener('playing', finishMusicStart, { once: true });
     });
+
+    SOUND_UNLOCK_EVENTS.forEach((name) => window.addEventListener(name, startBlockedMusic, true));
+    playCurrentMusicTrack();
 }
 
 initializeMusicPlayer();
@@ -476,7 +492,6 @@ initializeSoundEffects();
 // 🎬 Begin the camera tilt from the title down to the player spawn.
 function startIntroPan() {
     if (isGameLoading || introState !== 'TITLE') return;
-    startMusicFromIntroGesture();
     playEventSound('gameStart');
     introState = 'PANNING';
     const overlay = document.getElementById('intro-overlay');
