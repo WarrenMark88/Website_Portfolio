@@ -84,6 +84,11 @@ let hoveredObject = null;
 let nearbyObject = null;
 // How close the player's feet must be to use SPACE, measured to the object's edge.
 const INTERACT_REACH = NATIVE_TILE_SIZE * 1.75;
+// Things that sit in the middle of furniture. SPACE measures from the furniture's
+// edge (in map tiles) because the player can't get any closer than that.
+const INTERACT_FURNITURE = {
+    Pokedex: { minX: 58, maxX: 61, minY: 129, maxY: 131 }
+};
 
 // --- 🕹️ PLAYER SETTINGS ---
 // 🟢 Walking sprite dimensions and dedicated wider bike-frame dimensions
@@ -1606,7 +1611,8 @@ function getDirectionTo(dx, dy) {
 }
 
 // The area on the ground that counts as "the object". For an NPC that is the
-// same box the player bumps into, and for a building it is the doorway.
+// same box the player bumps into, for a building it is the doorway, and for
+// something on a table it is the whole table.
 function getInteractionBounds(object) {
     const door = TELEPORT_DEFINITIONS.find((definition) => definition.objectName === object.name);
     const doorway = door && teleportPortals.get(door.id)?.endpoints.exterior;
@@ -1616,6 +1622,15 @@ function getInteractionBounds(object) {
             right: (doorway.group.maxX + 1) * NATIVE_TILE_SIZE + doorway.offsetX,
             top: doorway.group.minY * NATIVE_TILE_SIZE + doorway.offsetY,
             bottom: (doorway.group.maxY + 1) * NATIVE_TILE_SIZE + doorway.offsetY
+        };
+    }
+    const furniture = INTERACT_FURNITURE[object.name];
+    if (furniture) {
+        return {
+            left: furniture.minX * NATIVE_TILE_SIZE,
+            right: (furniture.maxX + 1) * NATIVE_TILE_SIZE,
+            top: furniture.minY * NATIVE_TILE_SIZE,
+            bottom: (furniture.maxY + 1) * NATIVE_TILE_SIZE
         };
     }
     if (!npcs.includes(object)) return getInteractableBounds(object);
@@ -2046,30 +2061,6 @@ function drawInteractableMarker(object) {
     ctx.restore();
 }
 
-// A small key cap while something is within reach. It sits above the player's
-// head, or under their feet when the object is above, so it never covers it.
-function drawInteractHint() {
-    const width = 58, height = 20;
-    const x = Math.round((playerX + PLAYER_WIDTH / 2) * SCALE - CAMERA_OFFSET_X - width / 2);
-    const isObjectAbove = getInteractionCenter(nearbyObject).y < getPlayerFootPoint().y - NATIVE_TILE_SIZE / 2;
-    const worldY = isObjectAbove ? playerY + PLAYER_HEIGHT : playerY;
-    const y = Math.round(worldY * SCALE - CAMERA_OFFSET_Y + (isObjectAbove ? 4 : 2 - height));
-
-    ctx.save();
-    ctx.fillStyle = '#111820';
-    ctx.fillRect(x, y, width, height);
-    ctx.fillStyle = '#ddd5b9';
-    ctx.fillRect(x + 2, y + 2, width - 4, height - 4);
-    ctx.fillStyle = '#f4efd9';
-    ctx.fillRect(x + 2, y + 2, width - 4, height - 7);
-    ctx.fillStyle = '#172536';
-    ctx.font = "8px 'Press Start 2P', monospace";
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('SPACE', x + width / 2 + 1, y + 9);
-    ctx.restore();
-}
-
 function renderScene() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = false;
@@ -2082,7 +2073,6 @@ function renderScene() {
     prepareNextMapChunk();
 
     drawInteractableMarker(hoveredObject || nearbyObject);
-    if (nearbyObject) drawInteractHint();
 
     if (teleportFade.active) {
         ctx.fillStyle = `rgba(255, 255, 255, ${teleportFade.alpha})`;
