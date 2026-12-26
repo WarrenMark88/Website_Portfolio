@@ -2449,6 +2449,12 @@ svg#triforce-svg {
     font-size: 7px;
 }
 
+.starter-summary {
+    margin: 10px 0 0;
+    font-size: 10px;
+    line-height: 1.6;
+}
+
 .starter-popularity-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));

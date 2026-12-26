@@ -1,0 +1,10 @@
+{
+  "rules": {
+    "pokemonCounts": {
+      ".read": true,
+      "$pokemon": {
+        ".write": "($pokemon === 'pokemon_1' || $pokemon === 'pokemon_2' || $pokemon === 'pokemon_3') && newData.isNumber() && ((!data.exists() && newData.val() === 1) || (data.exists() && newData.val() === data.val() + 1))"
+      }
+    }
+  }
+}

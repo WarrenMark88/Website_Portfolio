@@ -1,19 +1,14 @@
-// --- 1. FIREBASE SETUP & STATE ---
-const firebaseConfig = {
-    // PASTE YOUR FIREBASE CONFIG HERE WHEN READY
-};
-
-let db = null;
-try {
-    if (Object.keys(firebaseConfig).length > 0) {
-        firebase.initializeApp(firebaseConfig);
-        db = firebase.database();
-    } else {
-        console.warn("⚠️ Firebase config is empty. Running Poke_Machine in Offline Mode.");
-    }
-} catch (e) {
-    console.error("Firebase error:", e);
-}
+// --- 1. STARTER COUNTER ---
+// Web address of the Firebase Realtime Database that counts every starter picked
+// by every visitor. It is safe to be public: the database rules in
+// tools/firebase-rules.json only let a visitor add 1 to a total.
+// Leave it empty to turn the counter off.
+const STARTER_DATABASE_URL = 'https://portfolio-counter-76381-default-rtdb.firebaseio.com';
+const starterCountsUrl = STARTER_DATABASE_URL
+    ? `${STARTER_DATABASE_URL.replace(/\/+$/, '')}/pokemonCounts`
+    : '';
+let starterCountsStream = null;
+let starterCountsFailed = false;
 
 // 🟢 hasPicked is per-page-load only (resets on refresh / reopen), so a
 // visitor can pick again after refreshing the site.
@@ -22,9 +17,9 @@ let selectionState = {
     pickedId: null,
     currentIndex: 0,
     pokemonData: [
-        { id: "pokemon_1", name: "Bulbasaur", count: 0 },
-        { id: "pokemon_2", name: "Charmander", count: 0 },
-        { id: "pokemon_3", name: "Squirtle", count: 0 }
+        { id: "pokemon_1", name: "Bulbasaur", count: null },
+        { id: "pokemon_2", name: "Charmander", count: null },
+        { id: "pokemon_3", name: "Squirtle", count: null }
     ]
 };
 
@@ -594,14 +589,69 @@ window.addEventListener('keyup', (e) => {
     }
 });
 
-// Sync live counts safely
-if (db) {
-    db.ref('pokemonCounts').on('value', (snapshot) => {
-        const data = snapshot.val();
-        if (data) {
-            selectionState.pokemonData.forEach((p) => { p.count = data[p.id] || 0; });
-            if (document.getElementById('starter-ui')) renderStarterUI();
-        }
+// Adds this visitor's pick to the shared total, then follows the live totals.
+async function countStarterPick(pokemonId) {
+    if (!starterCountsUrl) return;
+    try {
+        const response = await fetch(`${starterCountsUrl}/${pokemonId}.json`, {
+            method: 'PUT',
+            // The database does the adding, so picks made at the same moment all count.
+            body: JSON.stringify({ '.sv': { increment: 1 } }),
+            // Still sent if the visitor closes the page right after picking.
+            keepalive: true
+        });
+        if (!response.ok) throw new Error(`Request failed (${response.status})`);
+    } catch (error) {
+        console.warn('[Starter] This pick could not be counted:', error);
+    }
+    openStarterCounts();
+}
+
+// Keeps the totals up to date while the starter window is open.
+function openStarterCounts() {
+    if (!starterCountsUrl || starterCountsStream || !document.getElementById('starter-ui')) return;
+    starterCountsFailed = false;
+    starterCountsStream = new EventSource(`${starterCountsUrl}.json`);
+
+    const receive = (event) => {
+        const { path, data } = JSON.parse(event.data);
+        const changes = path === '/' ? (data || {}) : { [path.slice(1)]: data };
+        selectionState.pokemonData.forEach((poke) => {
+            if (poke.id in changes) poke.count = changes[poke.id] || 0;
+            // The first message holds every total; a missing one has no picks yet.
+            else if (poke.count === null) poke.count = 0;
+        });
+        starterCountsFailed = false;
+        updateStarterTotals();
+    };
+    starterCountsStream.addEventListener('put', receive);
+    starterCountsStream.addEventListener('patch', receive);
+    starterCountsStream.addEventListener('error', () => {
+        starterCountsFailed = true;
+        updateStarterTotals();
+    });
+}
+
+function closeStarterCounts() {
+    if (starterCountsStream) starterCountsStream.close();
+    starterCountsStream = null;
+}
+
+function updateStarterTotals() {
+    const summary = document.getElementById('starter-summary');
+    if (!summary) return;
+
+    const picked = selectionState.pokemonData.find((poke) => poke.id === selectionState.pickedId);
+    if (picked.count !== null) {
+        summary.textContent = `${picked.count.toLocaleString()} ${picked.count === 1 ? 'trainer has' : 'trainers have'} picked ${picked.name}!`;
+    } else {
+        summary.textContent = starterCountsFailed ? 'Trainer totals are not available right now.' : 'Counting trainers...';
+    }
+
+    selectionState.pokemonData.forEach((poke) => {
+        const total = document.getElementById(`starter-total-${poke.id}`);
+        total.querySelector('strong').textContent = poke.count === null ? '-' : poke.count.toLocaleString();
+        total.querySelector('span').textContent = poke.count === 1 ? 'TRAINER' : 'TRAINERS';
     });
 }
 
@@ -741,18 +791,21 @@ function renderStarterUI() {
         ? `
             <section class="starter-result-panel" aria-live="polite">
                 <strong>${selectionState.pokemonData.find((poke) => poke.id === selectionState.pickedId).name} joined your party!</strong>
-                <div class="starter-popularity-grid" aria-label="Starter selection totals">
-                    ${selectionState.pokemonData.map((poke) => `
-                        <div class="starter-popularity">
-                            ${poke.name.toUpperCase()}
-                            <strong>${poke.count}</strong>
-                            ${poke.count === 1 ? 'TRAINER' : 'TRAINERS'}
-                        </div>
-                    `).join('')}
-                </div>
+                ${starterCountsUrl ? `
+                    <p id="starter-summary" class="starter-summary"></p>
+                    <div class="starter-popularity-grid" aria-label="Starter selection totals">
+                        ${selectionState.pokemonData.map((poke) => `
+                            <div class="starter-popularity" id="starter-total-${poke.id}">
+                                ${poke.name.toUpperCase()}
+                                <strong></strong>
+                                <span></span>
+                            </div>
+                        `).join('')}
+                    </div>
+                ` : ''}
             </section>
         `
-        : `<div class="starter-intro-copy">Choose your partner. Trainer totals unlock only after your decision.</div>`;
+        : `<div class="starter-intro-copy">Choose your partner.${starterCountsUrl ? ' Trainer totals unlock only after your decision.' : ''}</div>`;
 
     container.innerHTML = `
         <div class="starter-selection-screen">
@@ -766,6 +819,7 @@ function renderStarterUI() {
     container.querySelectorAll('.starter-card').forEach((card) => {
         card.addEventListener('click', () => pickPokemon(card.dataset.pokemonId));
     });
+    updateStarterTotals();
 }
 
 function pickPokemon(pokemonId) {
@@ -777,16 +831,8 @@ function pickPokemon(pokemonId) {
     selectionState.hasPicked = true;
     selectionState.currentIndex = selectedIndex;
     selectionState.pickedId = pokemonId;
-    const poke = selectionState.pokemonData[selectedIndex];
-
-    if (db) {
-        // Live global counter across all visitors (needs Firebase config).
-        db.ref('pokemonCounts/' + pokemonId).transaction((curr) => (curr || 0) + 1);
-    } else {
-        // Offline fallback: increment the local count so the UI still reacts.
-        poke.count = (poke.count || 0) + 1;
-    }
     renderStarterUI();
+    countStarterPick(pokemonId);
 }
 
 // Blue sparks that drift up behind the About Me screen, each at its own pace.
@@ -845,6 +891,7 @@ function openModal(objectName) {
         document.getElementById('modal-title').innerText = "CHOOSE YOUR STARTER";
         document.getElementById('modal-body').innerHTML = `<div id="starter-ui"></div>`;
         renderStarterUI();
+        if (selectionState.hasPicked) openStarterCounts();
         document.getElementById('modal-content').focus({ preventScroll: true });
         return;
     }
@@ -1155,6 +1202,7 @@ function openModal(objectName) {
 function closePortfolioModal(onClosed = null) {
     if (!isModalOpen || isModalClosing) return;
     isModalClosing = true;
+    closeStarterCounts();
     playEventSound(currentAnimationType === 'slate' ? 'slateClose' : 'modalClose');
 
     const modal = document.getElementById('portfolio-modal');
