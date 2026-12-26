@@ -33,52 +33,52 @@ window.NPC_DIALOGUE = {
     ],
     "Justin": [
         "I'm Warren's best friend!",
-        "I've known him since 4th grade, but I sadly moved during 7th grade",
-        "We still talk everyday and I even visited last summer!"
+        "I've known him since 4th grade, but I sadly moved during 7th grade.",
+        "We still talk every day and I even visited last summer!"
     ],
     "Old Man": [
         "Yesterday is history, tomorrow is a mystery, but today is a gift.",
         "That is why it is called the present. - Master Oogway"
     ],
     "Security Guard": [
-        "I chased after people while Warren stayed at Chestnut Residence",
-        "I've been trying to lighten up ever since Warren moved out"
+        "I chased after people while Warren stayed at Chestnut Residence.",
+        "I've been trying to lighten up ever since Warren moved out."
     ],
     "Runner": [
         "Huff... huff...",
         "Can't stop! I'm training for a milk mile!"
     ],
     "Vendor": [
-        "I negotiated a $40k deal with Warren",
+        "I negotiated a $40k deal with Warren.",
         "He ended up saving loads of money!"
     ],
     "Brian": [
-        "I'm crazy at Table Tennis",
+        "I'm crazy at Table Tennis.",
         "Once I get a good paddle, no one will stop me!"
     ],
     "Ryan": [
         "I run way too many clubs!",
-        "I don't know how I manage to balance it all"
+        "I don't know how I manage to balance it all."
     ],
     "Moujan": [
-        "I love watching this run"
+        "I love watching Jayden run."
         
     ],
     "Jayden": [
         "I like that my running has caught an audience!",
-        "Anyways, I'm unbeatable at Table Tennis"
+        "Anyways, I'm unbeatable at Table Tennis."
     ],
     "Henry": [
-        "I had way too many classes with Warren in high school",
-        "He carried me in physics and math"
+        "I had way too many classes with Warren in high school.",
+        "He carried me in physics and math."
     ],
     "Zain": [
-        "I love Minecraft",
-        "We need to make another Minecraft server"
+        "I love Minecraft.",
+        "We need to make another Minecraft server."
     ],
     "Aden": [
-        "I used to be an actor",
-        "See if you can find me on the show Sort Of"
+        "I used to be an actor.",
+        "See if you can find me on the show Sort Of."
     ],
 
     // -------------------------------------------------- WARREN'S ROOM
@@ -90,7 +90,7 @@ window.NPC_DIALOGUE = {
     // -------------------------------------------------- WARREN'S HOUSE
     "Mom": [
         "Hi, Warren! Make yourself at home.",
-        "You need to eat something, you're getting too skinny"
+        "You need to eat something, you're getting too skinny."
     ],
     "Dad": [
         "Hey there! Have you tried the piano?",
@@ -99,20 +99,20 @@ window.NPC_DIALOGUE = {
 
     // -------------------------------------------------- THE HEARTH
     "Josh": [
-        "I'm crazy smart and very humble",
+        "I'm crazy smart and very humble.",
         "I pushed Warren to do better during 1st year!"
     ],
     "Yawen": [
-        "Warren is directionally challenged",
-        "I had to help him navigate his was across campus"
+        "Warren is directionally challenged.",
+        "I had to help him navigate his way across campus."
     ],
     "Will": [
-        "I went to high school with Warren",
+        "I went to high school with Warren.",
         "I graduated as our year's valedictorian!"
     ],
     "Corey": [
-        "I love going to the gym",
-        "Our split is upper-lower, although we skip lower a lot"
+        "I love going to the gym.",
+        "Our split is upper-lower, although we skip lower a lot."
     ],
 
     // -------------------------------------------------- THE LAB
@@ -122,7 +122,7 @@ window.NPC_DIALOGUE = {
         "Also, you see that machine beside me? Go ahead, choose your starter!"
     ],
     "Sean": [
-        "I did research over the summer",
+        "I did research over the summer.",
         "I made a LinkedIn post showcasing it, Warren came to check it out!"
     ]
 };
