@@ -85,8 +85,10 @@ let objectivePointers = [];
 let mouseX = 0;
 let mouseY = 0;
 let hoveredObject = null;
-let adjacentObject = null; 
-let facingObject = null;   
+// The object or NPC that SPACE would interact with right now.
+let nearbyObject = null;
+// How close the player's feet must be to use SPACE, measured to the object's edge.
+const INTERACT_REACH = NATIVE_TILE_SIZE * 1.75;
 
 // --- 🕹️ PLAYER SETTINGS ---
 // 🟢 Walking sprite dimensions and dedicated wider bike-frame dimensions
@@ -544,7 +546,10 @@ window.addEventListener('keydown', (e) => {
     if (introState === 'PANNING') { e.preventDefault(); return; }
 
     if (dialogueSystem.isActive) {
-        if (e.key === 'Enter' || e.key === ' ') advanceDialogue();
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            if (!e.repeat) advanceDialogue();
+        }
         return; 
     }
 
@@ -567,8 +572,13 @@ window.addEventListener('keydown', (e) => {
         playerAnimTimer = 0;
     }
 
-    if (e.key === ' ' && !isMoving && !teleportFade.active && !isModalOpen) {
-        if (facingObject) openModal(facingObject.name);
+    if (e.key === ' ' && !e.repeat && nearbyObject) {
+        const { x, y } = getInteractionCenter(nearbyObject);
+        const feet = getPlayerFootPoint();
+        playerFacing = getDirectionTo(x - feet.x, y - feet.y);
+        openModal(nearbyObject.name);
+        e.preventDefault();
+        return;
     }
 
     let dir = keyMap[e.key];
@@ -608,7 +618,12 @@ canvas.addEventListener('mousedown', (e) => {
     if (introState === 'TITLE') { startIntroPan(); return; }
     if (introState === 'PANNING') return;
     if (isModalOpen) return;
+    if (dialogueSystem.isActive) { advanceDialogue(); return; }
     if (hoveredObject) openModal(hoveredObject.name);
+});
+
+document.getElementById('global-dialogue-box').addEventListener('click', () => {
+    if (dialogueSystem.isActive) advanceDialogue();
 });
 
 // Toolbar navigation uses stable route names instead of visible button labels.
@@ -622,7 +637,6 @@ toolbar.addEventListener('click', (event) => {
 
 // --- 📚 THE PORTFOLIO CONTENT DICTIONARY ---
 const portfolioContent = {
-    'Oak': { title: "Professor Oak", body: `Hello there! Welcome to the world of Engineering! My name is Oak.` },
     'Masterball': { title: "ITEM: WARREN MARK RESUME.PDF", body: `<p>You found a high-value item! Accessing secure terminal...</p><p>Click below to preview my professional experience, education, and technical skills.</p><button id="view-resume-btn" class="resume-action-btn">Load Resume Viewer</button>` },
     'Poke_Machine': { title: "F!rosh Week 2T6 Kits", body: `<p><strong>Role:</strong> Kits Subcommittee Chair</p><p>Collaborated closely with teammates to manage sourcing, design, and vendor negotiations for 1,100 units of orientation merchandise.</p>` },
     'Lab': { title: "LuxVision Project", body: `<p><strong>Design Project Leader</strong></p><p>Led the development of an integrated glasses-frame wearable device to monitor heart rate variability and light intensity, focusing on hardware component integration.</p>` },
@@ -638,6 +652,7 @@ const portfolioContent = {
     'House_Sign': { title: "My House", body: `Home sweet home.` },
     'House': { title: "Front Door", body: `It's locked right now. I should explore the town first!` },
     'Lab_Sign': { title: "Oak's Research Lab", body: `Mechanical and Industrial Engineering Research. Authorized personnel only.` },
+    'Piano': { title: "Piano", body: `You play a few notes.` },
     'Rand_Sign': { title: "Notice Board", body: `Don't forget: Table Tennis club meeting this Thursday!` },
     'Closed_Sign': { title: "Shop Closed", body: `Sorry, we're currently closed! Try coming back during regular business hours.` }
 };
@@ -785,6 +800,17 @@ function createSlateParticles() {
     }).join('');
 }
 
+// Lines come from npc-dialogue.js.
+function talkToNpc(npc) {
+    const lines = (window.NPC_DIALOGUE || {})[npc.name];
+    const feet = getPlayerFootPoint();
+    const { x, y } = getInteractionCenter(npc);
+    npc.facing = getDirectionTo(feet.x - x, feet.y - y);
+    npc.isMoving = false;
+    const spokenLines = Array.isArray(lines) && lines.length > 0 ? lines : ['...'];
+    startDialogue(spokenLines.map((line) => `${npc.name.toUpperCase()}: ${line}`));
+}
+
 // --- 📜 THE UI PORTFOLIO SYSTEM ---
 function openModal(objectName) {
     if (!objectName) return; 
@@ -797,6 +823,9 @@ function openModal(objectName) {
 
     // Every object/NPC interaction plays its configured sound (see sound-effects.js).
     playObjectSound(cleanName);
+
+    const npc = npcs.find((candidate) => candidate.name === cleanName);
+    if (npc) { talkToNpc(npc); return; }
 
     if (portfolioContent[cleanName] && !['Masterball', 'Pokedex', 'TV', 'Poke_Machine'].includes(cleanName)) {
         const textToDisplay = portfolioContent[cleanName].body;
@@ -1523,32 +1552,57 @@ function checkNpcCollision(nx, ny, npc, pLeft, pRight, pTop, pBottom) {
     return (nLeft < pRight && nRight > pLeft && nTop < pBottom && nBottom > pTop);
 }
 
-function checkInteractionStates() {
-    if (isModalOpen) { facingObject = null; adjacentObject = null; return; }
-    facingObject = null; adjacentObject = null;
+function getDirectionTo(dx, dy) {
+    if (Math.abs(dx) > Math.abs(dy)) return dx > 0 ? 'RIGHT' : 'LEFT';
+    return dy > 0 ? 'DOWN' : 'UP';
+}
 
-    let px = playerX + (PLAYER_WIDTH / 2);
-    let py = playerY + PLAYER_HEIGHT - (NATIVE_TILE_SIZE / 2);
-
-    let points = {
-        'UP': {x: px, y: py - NATIVE_TILE_SIZE}, 'DOWN': {x: px, y: py + NATIVE_TILE_SIZE},
-        'LEFT': {x: px - NATIVE_TILE_SIZE, y: py}, 'RIGHT': {x: px + NATIVE_TILE_SIZE, y: py}
+// The area on the ground that counts as "the object". For an NPC that is the
+// same box the player bumps into, and for a building it is the doorway.
+function getInteractionBounds(object) {
+    const door = TELEPORT_DEFINITIONS.find((definition) => definition.objectName === object.name);
+    const doorway = door && teleportPortals.get(door.id)?.endpoints.exterior;
+    if (doorway) {
+        return {
+            left: doorway.group.minX * NATIVE_TILE_SIZE + doorway.offsetX,
+            right: (doorway.group.maxX + 1) * NATIVE_TILE_SIZE + doorway.offsetX,
+            top: doorway.group.minY * NATIVE_TILE_SIZE + doorway.offsetY,
+            bottom: (doorway.group.maxY + 1) * NATIVE_TILE_SIZE + doorway.offsetY
+        };
+    }
+    if (!npcs.includes(object)) return getInteractableBounds(object);
+    return {
+        left: object.x + 5,
+        right: object.x + object.width - 5,
+        top: object.y + 28,
+        bottom: object.y + object.height - 3
     };
+}
 
-    for (let i = 0; i < interactables.length; i++) {
-        let obj = interactables[i]; let isObjAdjacent = false; let isObjFacing = false;
+function getInteractionCenter(object) {
+    const { left, right, top, bottom } = getInteractionBounds(object);
+    return { x: (left + right) / 2, y: (top + bottom) / 2 };
+}
 
-        for (let dir in points) {
-            let pt = points[dir]; let isInside = false;
-            if (obj.polygon) isInside = isPointInPolygon(pt.x, pt.y, obj);
-            else if (obj.width && obj.height) isInside = (pt.x >= obj.x && pt.x <= obj.x + obj.width && pt.y >= obj.y && pt.y <= obj.y + obj.height);
-            if (isInside) {
-                isObjAdjacent = true;
-                if (playerFacing === dir) isObjFacing = true;
-            }
-        }
-        if (isObjFacing) { facingObject = obj; adjacentObject = obj; break; } 
-        else if (isObjAdjacent && !adjacentObject) { adjacentObject = obj; }
+// Picks what SPACE would interact with: the closest thing within reach, with a
+// preference for things in front of the player.
+function checkInteractionStates() {
+    nearbyObject = null;
+    if (isModalOpen || dialogueSystem.isActive || teleportFade.active || introState !== 'DONE') return;
+
+    const feet = getPlayerFootPoint();
+    let bestScore = Infinity;
+    for (const object of interactables) {
+        const { left, right, top, bottom } = getInteractionBounds(object);
+        const dx = Math.max(left - feet.x, 0, feet.x - right);
+        const dy = Math.max(top - feet.y, 0, feet.y - bottom);
+        const distance = Math.hypot(dx, dy);
+        if (distance > INTERACT_REACH) continue;
+
+        const center = getInteractionCenter(object);
+        const isInFront = getDirectionTo(center.x - feet.x, center.y - feet.y) === playerFacing;
+        const score = distance + (isInFront ? 0 : NATIVE_TILE_SIZE);
+        if (score < bestScore) { bestScore = score; nearbyObject = object; }
     }
 }
 
@@ -1944,6 +1998,30 @@ function drawInteractableMarker(object) {
     ctx.restore();
 }
 
+// A small key cap while something is within reach. It sits above the player's
+// head, or under their feet when the object is above, so it never covers it.
+function drawInteractHint() {
+    const width = 58, height = 20;
+    const x = Math.round((playerX + PLAYER_WIDTH / 2) * SCALE - CAMERA_OFFSET_X - width / 2);
+    const isObjectAbove = getInteractionCenter(nearbyObject).y < getPlayerFootPoint().y - NATIVE_TILE_SIZE / 2;
+    const worldY = isObjectAbove ? playerY + PLAYER_HEIGHT : playerY;
+    const y = Math.round(worldY * SCALE - CAMERA_OFFSET_Y + (isObjectAbove ? 4 : 2 - height));
+
+    ctx.save();
+    ctx.fillStyle = '#111820';
+    ctx.fillRect(x, y, width, height);
+    ctx.fillStyle = '#ddd5b9';
+    ctx.fillRect(x + 2, y + 2, width - 4, height - 4);
+    ctx.fillStyle = '#f4efd9';
+    ctx.fillRect(x + 2, y + 2, width - 4, height - 7);
+    ctx.fillStyle = '#172536';
+    ctx.font = "8px 'Press Start 2P', monospace";
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('SPACE', x + width / 2 + 1, y + 9);
+    ctx.restore();
+}
+
 function renderScene() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     ctx.imageSmoothingEnabled = false;
@@ -1955,7 +2033,8 @@ function renderScene() {
     drawMap(true);
     prepareNextMapChunk();
 
-    drawInteractableMarker(hoveredObject || facingObject || adjacentObject);
+    drawInteractableMarker(hoveredObject || nearbyObject);
+    if (nearbyObject) drawInteractHint();
 
     if (teleportFade.active) {
         ctx.fillStyle = `rgba(255, 255, 255, ${teleportFade.alpha})`;
@@ -1985,9 +2064,10 @@ function updateDialogueDOM() {
     
     let currentText = dialogueSystem.lines[dialogueSystem.currentLineIndex];
 
-    if (currentText.includes(": ")) {
-        const parts = currentText.split(": ");
-        currentText = `<span style="color: #d09020; font-weight: bold;">${parts[0]}</span>: ${parts[1]}`;
+    // Only the first ": " separates the name, so lines may contain their own.
+    const nameEnd = currentText.indexOf(": ");
+    if (nameEnd >= 0) {
+        currentText = `<span style="color: #d09020; font-weight: bold;">${currentText.slice(0, nameEnd)}</span>${currentText.slice(nameEnd)}`;
     }
 
     textElement.innerHTML = currentText;
