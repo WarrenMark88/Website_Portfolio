@@ -106,6 +106,8 @@ const BIKE_SHEET_VERSION = 'gen4-1';
 const NPC_SPRITE_OFFSET_Y = -NATIVE_TILE_SIZE;
 let PLAYER_SPEED = 2.5; 
 let isOnBike = false;
+// True inside the lab, apartment, house and hearth, where the bike is not allowed.
+let isInsideRoom = false;
 let playerImg = null;
 let bikeImg = null;
 
@@ -260,7 +262,8 @@ function playCurrentMusicTrack() {
 
 // The music tries to play as soon as the page opens, but most browsers block
 // sound until the visitor clicks or presses a key. Then the "turn sound on"
-// prompt shows, and the first press anywhere starts the music.
+// prompt shows, and the first press anywhere starts the music. A visitor who
+// starts the game with the music off keeps the prompt until they turn it on.
 const SOUND_UNLOCK_EVENTS = ['keydown', 'mousedown', 'click'];
 
 function startBlockedMusic(event) {
@@ -273,8 +276,24 @@ function startBlockedMusic(event) {
     if (currentMusic === townMusic) roomMusicAudio.load();
 }
 
+function updateSoundPrompt() {
+    const { audio } = currentMusic;
+    // A song that just ended counts as on: the next one is about to start.
+    const isMusicOn = (!audio.paused || audio.ended) && Number(musicVolumeInput.value) > 0;
+    if (isMusicOn) soundPrompt.classList.remove('is-visible');
+    // Turning the music off later, inside the game, does not bring it back.
+    else if (introState === 'TITLE' && currentMusic.tracks.length > 0) soundPrompt.classList.add('is-visible');
+}
+
+function turnSoundOn() {
+    if (Number(musicVolumeInput.value) === 0) musicVolumeInput.value = musicVolumeInput.defaultValue;
+    updateMusicVolume();
+    setSfxMuted(false);
+    playCurrentMusicTrack();
+    updateSoundPrompt();
+}
+
 function finishMusicStart() {
-    soundPrompt.classList.remove('is-visible');
     SOUND_UNLOCK_EVENTS.forEach((name) => window.removeEventListener(name, startBlockedMusic, true));
 }
 
@@ -351,7 +370,8 @@ function initializeMusicPlayer() {
         if (loadNextMusicTrack(currentMusic)) playCurrentMusicTrack();
     });
 
-    musicVolumeInput.addEventListener('input', updateMusicVolume);
+    musicVolumeInput.addEventListener('input', () => { updateMusicVolume(); updateSoundPrompt(); });
+    soundPrompt.addEventListener('click', turnSoundOn);
 
     [townMusic, roomMusic].forEach((player) => {
         player.audio.addEventListener('play', updateMusicPlayerUI);
@@ -360,6 +380,8 @@ function initializeMusicPlayer() {
             if (loadNextMusicTrack(player) && player === currentMusic) playCurrentMusicTrack();
         });
         player.audio.addEventListener('error', () => skipBrokenMusicTrack(player));
+        player.audio.addEventListener('play', updateSoundPrompt);
+        player.audio.addEventListener('pause', updateSoundPrompt);
         player.audio.addEventListener('playing', finishMusicStart, { once: true });
     });
 
@@ -373,7 +395,7 @@ initializeMusicPlayer();
 // Which sound plays for each object/event is configured in sound-effects.js.
 const soundConfig = window.SOUND_EFFECTS || {};
 const soundCache = new Map();
-const SFX_MUTE_STORAGE_KEY = 'portfolio-sfx-muted';
+// Always on when the page loads.
 let sfxMuted = false;
 
 function getSfxVolume() {
@@ -463,8 +485,12 @@ function updateSfxToggleUI() {
     sfxToggleButton.title = sfxMuted ? 'Sound effects off' : 'Sound effects on';
 }
 
+function setSfxMuted(isMuted) {
+    sfxMuted = isMuted;
+    updateSfxToggleUI();
+}
+
 function initializeSoundEffects() {
-    try { sfxMuted = localStorage.getItem(SFX_MUTE_STORAGE_KEY) === 'true'; } catch (error) { sfxMuted = false; }
     updateSfxToggleUI();
 
     // Warm the cache so the first play of each sound starts without delay.
@@ -475,9 +501,7 @@ function initializeSoundEffects() {
     });
 
     sfxToggleButton.addEventListener('click', () => {
-        sfxMuted = !sfxMuted;
-        try { localStorage.setItem(SFX_MUTE_STORAGE_KEY, String(sfxMuted)); } catch (error) { /* storage unavailable */ }
-        updateSfxToggleUI();
+        setSfxMuted(!sfxMuted);
         playEventSound('uiClick');
     });
 
@@ -532,7 +556,7 @@ window.addEventListener('keydown', (e) => {
         return;
     }
 
-    if ((e.key === 'b' || e.key === 'B') && !e.repeat) {
+    if ((e.key === 'b' || e.key === 'B') && !e.repeat && !isInsideRoom) {
         isOnBike = !isOnBike;
         PLAYER_SPEED = isOnBike ? 4 : 2.5;
         playEventSound(isOnBike ? 'bikeOn' : 'bikeOff');
@@ -1325,7 +1349,8 @@ function findSafeLanding(endpoint) {
                 return {
                     ...position,
                     facing: endpoint.facingAfterArrival,
-                    endpointId: endpoint.id
+                    endpointId: endpoint.id,
+                    isInsideRoom: endpoint.role === 'interior'
                 };
             }
         }
@@ -1636,6 +1661,7 @@ function gameLoop(now) {
                 targetX = playerX;
                 targetY = playerY;
                 isMoving = false;
+                isInsideRoom = destination.isInsideRoom;
                 isOnBike = false;
                 PLAYER_SPEED = 2.5;
                 playerFrameX = 0;
