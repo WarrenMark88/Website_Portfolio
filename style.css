@@ -1418,11 +1418,11 @@ svg#triforce-svg {
     overflow: hidden;
 }
 
+/* Fills the whole frame; anything that does not fit is trimmed evenly. */
 .sheikah-portrait-frame img {
-    width: auto;
-    height: 118px;
-    image-rendering: pixelated;
-    object-fit: contain;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
 }
 
 .sheikah-identity {
@@ -1575,7 +1575,6 @@ svg#triforce-svg {
     }
 
     .sheikah-portrait-frame { height: 92px; }
-    .sheikah-portrait-frame img { height: 88px; }
     .sheikah-sidebar { padding-right: 10px; }
     .sheikah-tab { padding: 6px; font-size: 6px; }
     .sheikah-content-panel { padding: 12px; }

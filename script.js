@@ -745,9 +745,9 @@ const generalAboutMe = `
     <ul>
         <li><strong>Status:</strong> Systems Online</li>
         <li><strong>Class:</strong> Industrial Engineer</li>
-        <li><strong>Level:</strong> 2nd Year, Univ. of Toronto</li>
-        <li><strong>Current Quest:</strong> Exploring operational efficiency, management consulting, and supply chain strategy internships.</li>
-        <li><strong>Team Role:</strong> Kits Subcommittee Chair, F!rosh Week 2T6</li>
+        <li><strong>Level:</strong> 2nd Year (Sophomore)</li>
+        <li><strong>Job:</strong> Junior Security Analyst for University of Toronto Information Security Department</li>
+        <li><strong>Current Quest:</strong> Looking for 2027 summer internships</li>
     </ul>
 `;
 
@@ -756,24 +756,27 @@ const zeldaQuestData = {
         <ul>
             <li><strong>Degree:</strong> Bachelor of Applied Science</li>
             <li><strong>Major:</strong> Industrial Engineering</li>
-            <li><strong>Institution:</strong> University of Toronto (2nd Year)</li>
-            <li><strong>Minor in AI:</strong> Operational efficiency, systems optimization, and data modeling.</li>
-            <li><strong>Minor in Business:</strong> Commercial strategy and financial risk assessment.</li>
+            <li><strong>Institution:</strong> University of Toronto</li>
+            <li><strong>Minor in AI:</strong> Interested in Artificial Intelligence, Machine Learning, and Optimization</li>
+            <li><strong>Minor in Business:</strong> Interested in Economics and how AI and cloud computing integrates into business workflows</li>
         </ul>
     `,
     'Skills': `
         <ul>
-            <li><strong>Web Dev:</strong> Semantic HTML, procedural CSS, JSON, math simulation.</li>
-            <li><strong>Generative AI:</strong> Integrating LLMs into interactive software ecosystems.</li>
-            <li><strong>Hardware Design:</strong> Wearable systems engineering (LuxVision project).</li>
-            <li><strong>Strategy:</strong> Supply chain optimization & risk mitigation.</li>
+            <li><strong>Programming:</strong> C++, Java, Python, SQL, JavaScript, HTML, and CSS</li>
+            <li><strong>Data & AI:</strong> PyTorch, XGBoost, CNNs, agentic AI</li>
+            <li><strong>Cybersecurity:</strong> Threat hunting, KQL</li>
+            <li><strong>Robotics:</strong> ROS 2, 3D LiDAR, Arduino, VEX</li>
+            <li><strong>Design:</strong> Fusion 360, Onshape, AutoCAD, 3D printing, laser cutting, and basic machining</li>
+            <li><strong>Operations:</strong> Budgets, vendors, and logistics</li>
         </ul>
     `,
     'Hobbies': `
         <ul>
-            <li><strong>Ocean Wise:</strong> Marine conservation advocate. High school Oceans Club organizer.</li>
-            <li><strong>Table Tennis:</strong> Discipline & systems thinking through competitive sport.</li>
-            <li><strong>Pixel Art:</strong> Procedure design of retro interfaces.</li>
+            <li><strong>Table Tennis:</strong> I love playing Table Tennis, I even founded a club for Table Tennis in high school!</li>
+            <li><strong>Ultimate Frisbee:</strong> I used to always play Ultimate Frisbee, I was a pretty good handler, although I'm rusty now.</li>
+            <li><strong>Working out:</strong> I started working out recently! My split is upper-lower.</li>
+            <li><strong>Video Games:</strong> I love playing Video Games with my friends, some of my favourites are Super Smash Bros. Ultimate, Minecraft, and It Takes Two!</li>
         </ul>
     `
 };
@@ -1087,7 +1090,7 @@ function openModal(objectName) {
                     <div class="sheikah-layout">
                         <aside class="sheikah-sidebar">
                             <div class="sheikah-portrait-frame">
-                                <img src="PortfolioProject/Warren_Profile.png" alt="Pixel portrait of Warren Mark">
+                                <img src="PortfolioProject/Warren_Photo.jpg" alt="Photo of Warren Mark">
                             </div>
                             <div class="sheikah-identity">
                                 <strong>WARREN MARK</strong>
@@ -1103,7 +1106,7 @@ function openModal(objectName) {
 
                         <section class="sheikah-content-panel" aria-live="polite">
                             <div class="sheikah-content-heading">
-                                <span id="sheikah-section-code">RUNE 01 / PROFILE</span>
+                                <span id="sheikah-section-code">PROFILE</span>
                                 <h2 id="sheikah-section-title">GENERAL PROFILE</h2>
                             </div>
                             <div class="sheikah-content-scroll" id="sheikah-section-content">
@@ -1121,25 +1124,25 @@ function openModal(objectName) {
             const sectionCopy = {
                 Profile: {
                     title: 'GENERAL PROFILE',
-                    code: 'RUNE 01 / PROFILE',
+                    code: 'PROFILE',
                     message: 'Core profile data loaded.',
                     content: generalAboutMe
                 },
                 Academics: {
                     title: 'ACADEMIC RECORD',
-                    code: 'RUNE 02 / ACADEMICS',
+                    code: 'ACADEMICS',
                     message: 'Academic record and fields of study loaded.',
                     content: zeldaQuestData.Academics
                 },
                 Skills: {
                     title: 'SKILL MATRIX',
-                    code: 'RUNE 03 / SKILLS',
+                    code: 'SKILLS',
                     message: 'Technical and strategic capabilities loaded.',
                     content: zeldaQuestData.Skills
                 },
                 Hobbies: {
                     title: 'SIDE QUESTS',
-                    code: 'RUNE 04 / HOBBIES',
+                    code: 'HOBBIES',
                     message: 'Interests and side quests loaded.',
                     content: zeldaQuestData.Hobbies
                 }
