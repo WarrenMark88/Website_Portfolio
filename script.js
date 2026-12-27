@@ -331,6 +331,13 @@ function shuffleMusicTracks(player, lastTrack = null) {
     if (tracks.length > 1 && tracks[0] === lastTrack) tracks.push(tracks.shift());
 }
 
+// The first song after loading is one of those marked "opener" in music-tracks.js.
+// The list is already in a random order, so the first one found is a random pick.
+function moveOpenerToFront(tracks) {
+    const index = tracks.findIndex((track) => track.opener);
+    if (index > 0) tracks.unshift(...tracks.splice(index, 1));
+}
+
 // Loads the next song, reshuffling each time the playlist has been played through.
 function loadNextMusicTrack(player) {
     if (player.index + 1 < player.tracks.length) return loadMusicTrack(player, player.index + 1);
@@ -377,6 +384,7 @@ function switchMusic(player) {
 
 function initializeMusicPlayer() {
     shuffleMusicTracks(townMusic);
+    moveOpenerToFront(townMusic.tracks);
     if (!loadMusicTrack(townMusic, 0)) updateMusicPlayerUI();
 
     musicToggleButton.addEventListener('click', () => {
