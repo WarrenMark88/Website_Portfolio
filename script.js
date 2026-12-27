@@ -773,7 +773,7 @@ const zeldaQuestData = {
     `,
     'Hobbies': `
         <ul>
-            <li><strong>Table Tennis:</strong> I love playing Table Tennis, I even founded a club for Table Tennis in high school!</li>
+            <li><strong>Table Tennis:</strong> I love playing Table Tennis, I even founded a club for it in high school!</li>
             <li><strong>Ultimate Frisbee:</strong> I used to always play Ultimate Frisbee, I was a pretty good handler, although I'm rusty now.</li>
             <li><strong>Working out:</strong> I started working out recently! My split is upper-lower.</li>
             <li><strong>Video Games:</strong> I love playing Video Games with my friends, some of my favourites are Super Smash Bros. Ultimate, Minecraft, and It Takes Two!</li>
