@@ -44,7 +44,8 @@ const sfxToggleButton = document.getElementById('sfx-toggle');
 const objectivePointerElements = new Map([
     ['Pokedex', document.getElementById('projects-arrow')],
     ['Masterball', document.getElementById('resume-arrow')],
-    ['TV', document.getElementById('about-arrow')]
+    ['TV', document.getElementById('about-arrow')],
+    ['Poke_Machine', document.getElementById('starter-arrow')]
 ]);
 
 // --- SETUP & WORLD SETTINGS ---
@@ -124,6 +125,26 @@ let targetX = playerX;
 let targetY = playerY;
 let isMoving = false;
 let playerFacing = 'DOWN'; 
+
+// The starter walking behind the player. It retraces the exact path the player
+// took, as in HeartGold, so it can never walk through a wall. It never blocks.
+// The game draws people 1.5x bigger than the tiles, so it keeps about 2 tiles back,
+// and a bit more behind the longer bike.
+const FOLLOWER_GAP = NATIVE_TILE_SIZE * 1.9;
+const FOLLOWER_BIKE_GAP = NATIVE_TILE_SIZE * 2.4;
+const FOLLOWER_SCALE = 1.5;
+const FOLLOWER_APPEAR_MS = 250;
+const follower = {
+    name: null,        // Set once a starter is picked, until the page is reloaded.
+    x: 0, y: 0,        // Same kind of position as playerX / playerY.
+    facing: 'DOWN',
+    gap: FOLLOWER_GAP,
+    trail: [],         // Where the player has been, oldest first.
+    isHidden: false,   // Right after a door it waits out of sight until the player moves.
+    appearedAt: 0,
+    animTimer: 0,
+    movedAt: 0
+};
 
 let dialogueSystem = {
     isActive: false,
@@ -699,7 +720,7 @@ const portfolioContent = {
     'Bank_Sign': { title: "Career Interests", body: `Actively pursuing opportunities in commercial risk analysis, economics, and finance.` },
     'TV': { title: "Retro TV", body: `<p>A game console is hooked up to the TV...</p>` },
     'Snorlax': { title: "A Wild Snorlax Blocks the Path!", body: `Zzz... Zzz... It looks like it's in a deep sleep. You might need a Poké Flute to wake it up.` },
-    'Welcome_Sign': { title: "Welcome to Pallet Town", body: `The journey of a thousand miles begins with a single step.` },
+    'Welcome_Sign': { title: "Warren's Portfolio", body: `The journey of a thousand miles begins with a single step.` },
     'Apartment_Sign': { title: "Chestnut Residence", body: `Downtown Toronto, Ontario. Please ring the bell for entry.` },
     'Apartment': { title: "Apartment Building", body: `The door is firmly locked. You need a keycard to enter.` },
     'Hearth_Sign': { title: "The Hearth", body: `A warm place to rest and recover your HP.` },
@@ -708,7 +729,7 @@ const portfolioContent = {
     'House': { title: "Front Door", body: `It's locked right now. I should explore the town first!` },
     'Lab_Sign': { title: "Oak's Research Lab", body: `Mechanical and Industrial Engineering Research. Authorized personnel only.` },
     'Piano': { title: "Piano", body: `You play a few notes.` },
-    'Rand_Sign': { title: "Notice Board", body: `Don't forget: Table Tennis club meeting this Thursday!` },
+    'Rand_Sign': { title: "Notice Board", body: `Don't forget: Table Tennis club meeting this Wednesday in the North Gym!` },
     'Closed_Sign': { title: "Shop Closed", body: `Sorry, we're currently closed! Try coming back during regular business hours.` }
 };
 
@@ -1228,6 +1249,7 @@ function closePortfolioModal(onClosed = null) {
         modalContent.className = '';
         isModalOpen = false;
         isModalClosing = false;
+        releaseFollower();
         if (typeof onClosed === 'function') onClosed();
     }, 400);
 }
@@ -1735,6 +1757,77 @@ function tryStartStep() {
     return true;
 }
 
+// Brings the picked starter out next to the player: behind if there is room,
+// then to the sides, then in front.
+function releaseFollower() {
+    const picked = selectionState.pokemonData.find((poke) => poke.id === selectionState.pickedId);
+    if (!picked || follower.name) return;
+
+    const offsets = { UP: [0, -1], DOWN: [0, 1], LEFT: [-1, 0], RIGHT: [1, 0] };
+    const order = {
+        UP: ['DOWN', 'LEFT', 'RIGHT', 'UP'],
+        DOWN: ['UP', 'LEFT', 'RIGHT', 'DOWN'],
+        LEFT: ['RIGHT', 'DOWN', 'UP', 'LEFT'],
+        RIGHT: ['LEFT', 'DOWN', 'UP', 'RIGHT']
+    }[playerFacing];
+    const isFree = ([dx, dy], distance) => {
+        const x = playerX + dx * distance, y = playerY + dy * distance;
+        const feet = getPlayerFootPoint(x, y);
+        return !checkCollision(x, y) && !getTeleportEndpointAt(feet.x, feet.y);
+    };
+    const side = order.map((name) => offsets[name])
+        .find((offset) => isFree(offset, NATIVE_TILE_SIZE) && isFree(offset, FOLLOWER_GAP));
+
+    follower.name = picked.name;
+    placeFollowerAtPlayer();
+    if (!side) return;
+    follower.x = playerX + side[0] * FOLLOWER_GAP;
+    follower.y = playerY + side[1] * FOLLOWER_GAP;
+    follower.facing = getDirectionTo(playerX - follower.x, playerY - follower.y);
+    follower.trail = [{ x: follower.x, y: follower.y }, { x: playerX, y: playerY }];
+    follower.isHidden = false;
+    follower.appearedAt = performance.now();
+}
+
+// Starts a new trail where the player stands. The starter steps out from there
+// once the player walks on.
+function placeFollowerAtPlayer() {
+    follower.x = playerX;
+    follower.y = playerY;
+    follower.facing = playerFacing;
+    follower.trail = [{ x: playerX, y: playerY }];
+    follower.isHidden = true;
+}
+
+// Adds the player's new position to the trail and moves the starter along it.
+function updateFollower() {
+    if (!follower.name) return;
+    const { trail } = follower;
+    const last = trail[trail.length - 1];
+    if (last.x === playerX && last.y === playerY) return;
+    trail.push({ x: playerX, y: playerY });
+    follower.isHidden = false;
+
+    // Getting on or off the bike changes the gap little by little, so it never jumps.
+    const moved = Math.abs(playerX - last.x) + Math.abs(playerY - last.y);
+    const change = (isOnBike ? FOLLOWER_BIKE_GAP : FOLLOWER_GAP) - follower.gap;
+    follower.gap += Math.sign(change) * Math.min(Math.abs(change), moved / 2);
+
+    // Walk back from the player until the gap is used up.
+    let gap = follower.gap;
+    for (let i = trail.length - 1; i > 0; i--) {
+        const from = trail[i - 1], to = trail[i];
+        const length = Math.abs(to.x - from.x) + Math.abs(to.y - from.y);
+        if (length < gap) { gap -= length; continue; }
+        follower.x = to.x + (from.x - to.x) * (gap / length);
+        follower.y = to.y + (from.y - to.y) * (gap / length);
+        follower.facing = getDirectionTo(to.x - from.x, to.y - from.y);
+        follower.movedAt = lastFrameTime;
+        trail.splice(0, i - 1);
+        return;
+    }
+}
+
 // Moves the player for this frame. Distance left over after reaching a tile
 // carries into the next one, so holding a direction gives one even glide.
 function updatePlayerMovement() {
@@ -1748,11 +1841,13 @@ function updatePlayerMovement() {
         if (distance < remaining) {
             playerX += Math.sign(targetX - playerX) * distance;
             playerY += Math.sign(targetY - playerY) * distance;
+            updateFollower();
             return;
         }
         distance -= remaining;
         playerX = targetX; playerY = targetY;
         isMoving = false;
+        updateFollower();
         checkTeleports();
         if (teleportFade.active) return;
     }
@@ -1785,6 +1880,7 @@ function gameLoop(now) {
                 playerAnimTimer = 0;
                 suppressedTeleportEndpointId = destination.endpointId;
                 activeDirections.length = 0;
+                placeFollowerAtPlayer();
                 if (teleportFade.changesMusic) switchMusic(teleportFade.nextMusic);
                 teleportFade.stage = 'IN';
             }
@@ -1901,8 +1997,23 @@ async function init() {
     isGameLoading = false;
 }
 
+// Like the originals, it keeps stepping in place while it waits, only slower.
+function drawFollower() {
+    const isWalking = lastFrameTime - follower.movedAt < 60;
+    follower.animTimer += frameSteps * (isWalking ? (isOnBike ? 2.5 : 2) : 1);
+    const step = Math.floor(follower.animTimer / 16) % 2;
+    const growth = Math.min(1, Math.max(0, (performance.now() - follower.appearedAt) / FOLLOWER_APPEAR_MS));
+    const footX = (follower.x + PLAYER_WIDTH / 2) * SCALE - CAMERA_OFFSET_X;
+    const footY = (follower.y + PLAYER_HEIGHT) * SCALE - CAMERA_OFFSET_Y;
+    window.FollowerSprites.draw(ctx, follower.name, follower.facing, step, footX, footY, FOLLOWER_SCALE * SCALE * growth);
+}
+
 function drawEntities() {
     const renderables = [];
+
+    if (follower.name && !follower.isHidden) {
+        renderables.push({ ySort: follower.y + PLAYER_HEIGHT, draw: drawFollower });
+    }
 
     // 🟢 SMOOTH PLAYER RENDERING
     renderables.push({

@@ -42,6 +42,14 @@ window.LoadingScreen = (() => {
     const FIELD_SPEED = 70;
 
     const RIDER = { frameW: 24, frameH: 32, row: 3, firstColumn: 6, frames: 4, frameMs: 110 };
+    // The starters running behind the bike, nearest first. "behind" is measured
+    // in art pixels from the middle of the bike to the middle of the Pokemon.
+    const RUNNERS = [
+        { name: 'Bulbasaur', behind: 30 },
+        { name: 'Charmander', behind: 59 },
+        { name: 'Squirtle', behind: 82 }
+    ];
+    const RUNNER_STEP_MS = 130;
 
     const SKY_BANDS = ['#58a6ec', '#68b0ee', '#7abaf0', '#8cc4f2', '#a0cff4', '#b6daf6', '#cce5f8'];
     const COLOURS = {
@@ -266,6 +274,20 @@ window.LoadingScreen = (() => {
         );
     }
 
+    function drawRunners() {
+        if (!window.FollowerSprites) return;
+        const bikeCentre = Math.round(W * 0.56) + RIDER.frameW / 2;
+        RUNNERS.forEach(({ name, behind }, index) => {
+            if (!window.FollowerSprites.has(name)) return;
+            const x = bikeCentre - behind;
+            // Every other one starts on the opposite foot.
+            const step = (Math.floor((time * 1000) / RUNNER_STEP_MS) + index) % 2;
+            sceneCtx.fillStyle = COLOURS.fieldDark;
+            sceneCtx.fillRect(x - 7, GROUND_Y - 1, 14, 2);
+            window.FollowerSprites.draw(sceneCtx, name, 'RIGHT', step, x, GROUND_Y, 1);
+        });
+    }
+
     function updatePanel(dt) {
         // Ease the bar toward the real progress so it never jumps.
         shownProgress += (targetProgress - shownProgress) * (1 - Math.exp(-7 * dt));
@@ -289,6 +311,7 @@ window.LoadingScreen = (() => {
         drawClouds();
         drawSparkles();
         drawGrass();
+        drawRunners();
         drawRider();
         if (isPanelVisible) updatePanel(dt);
 

@@ -371,7 +371,7 @@ body, html {
 
 #loading-screen.loading-failed .loading-bar { display: none; }
 
-#projects-arrow, #resume-arrow, #about-arrow {
+#projects-arrow, #resume-arrow, #about-arrow, #starter-arrow {
     position: absolute;
     z-index: 12; 
     pointer-events: none; 
@@ -2007,7 +2007,8 @@ svg#triforce-svg {
 .objective-chip,
 #projects-arrow,
 #resume-arrow,
-#about-arrow {
+#about-arrow,
+#starter-arrow {
     position: absolute;
     z-index: 12;
     /* Matches the toolbar .menu-btn look. */
@@ -2034,6 +2035,19 @@ svg#triforce-svg {
 }
 
 .objective-chip b { color: var(--poke-red); font-size: 8px; }
+
+/* The pixel font squashes its own accented E, so the accent is drawn above a normal one. */
+.accented-e { position: relative; }
+.accented-e::before {
+    content: '';
+    position: absolute;
+    left: 3px;
+    top: -3px;
+    width: 2px;
+    height: 2px;
+    background: currentColor;
+    box-shadow: 2px -1px 0 currentColor;
+}
 
 @keyframes objectiveChipBounce {
     0%, 100% { transform: translate(-50%, 0); }
