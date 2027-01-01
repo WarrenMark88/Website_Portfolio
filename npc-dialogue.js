@@ -45,7 +45,7 @@ window.NPC_DIALOGUE = {
         "I've been trying to lighten up ever since Warren moved out."
     ],
     "Runner": [
-        "Huff... huff...",
+        "HUSS HUSS HUSS",
         "Can't stop! I'm training for a milk mile!"
     ],
     "Vendor": [
