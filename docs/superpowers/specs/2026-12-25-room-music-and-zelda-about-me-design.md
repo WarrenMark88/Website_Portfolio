@@ -26,7 +26,7 @@
 Heart containers, new tab icons, inventory or quest log layouts, and the hidden Korok. They were offered and not chosen.
 
 ## Approaches
-1. **A second music player for room songs (chosen by Claude).** The Pokémon player just pauses, so it keeps its exact place. It must also be unlocked by the first click or key press, for Safari.
+1. **A second music player for room songs (chosen).** The Pokémon player just pauses, so it keeps its exact place. It must also be unlocked by the first click or key press, for Safari.
 2. **Reuse the one player and swap its file.** Less to add, but it must reload the Pokémon song and jump back, which causes a gap and fails on servers without seeking.
 3. **Put room songs in the shuffled playlist.** Rejected because Zelda could then play outside the room.
 
